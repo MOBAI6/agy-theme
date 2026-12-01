@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "channel": "auto",
+  "preset": "vintage-deep",
+  "contextLimit": 256000,
+  "modules": {
+    "i18n": true,
+    "metrics": true,
+    "composerWaxSeal": true,
+    "deadlockHealer": true,
+    "customCss": true,
+    "customJs": true
+  },
+  "themeVars": {}
+}
