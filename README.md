@@ -1,76 +1,74 @@
-# Antigravity 书卷暖纸 × 官方碳黑昼夜双模式主题、极简指标栏与深度汉化全栈增强版 (v5.1.5-plus · 完整适配 Antigravity 2.35.1)
+# Antigravity 书卷暖纸 × 官方碳黑昼夜双模式主题、极简指标栏与深度汉化全栈增强版 (v5.1.5-plus · 完整适配 Antigravity 2.37.0)
 
-> 本仓库基于原版 **[chuanban-antigravity-theme-patch (v5.1.5)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)** 进行深度适配与功能增强，保留原版完整架构与内核，并新增多项实用工程增强特性。
+> 本仓库基于原版 **[chuanban-antigravity-theme-patch (v5.1.5)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)** 进行深度适配与功能增强，保留原版完整架构与内核（致谢原作者 Anarcadia），并新增多项工程增强与新版客户端全量适配特性。
 
-## 🆕 增强版新增特性（完整适配 Antigravity 2.33 ~ 2.35.1+）
+## 🆕 增强版新增特性（完整适配 Antigravity 2.33 ~ 2.37.0+）
 
-1. **极简无边框底部状态栏 + `512k / 1M` 动态压缩水位进度条**：
+1. **极简无边框底部状态栏 + `512k / 1M` 动态压缩水位进度条 + 动态宽度折行**：
    - 输入框底部集成极简透明指标栏：`tok/s 流速 · TTFT 首字耗时 · Ctx 上下文水位 · [今日/本周/本月/今年/累积 ▾]`；
-   - **支持 5 种统计周期点击循环切换**（今日 / 本周 / 本月 / 今年 / 累积），`localStorage` 持久化记住选择；
-   - **全机大一统 Token 聚合引擎**：自动汇总当前主客户端、官方 CLI（`agy`）、IDE 及多账号目录的 SQLite 会话消耗（包含 `输入 + 输出 + 缓存读取` 全额口径），支持 10 秒节流 + `mtime/size` 增量缓存；
-   - **0 Hover 闪烁机制**：采用数据签名校验与防抖刷新，鼠标悬停查看详细面板时绝不抖动。
-2. **每轮回复单步微足迹 (Turn Footprint)**：
-   - 每条 AI 回复右下角轻量化展示本步输出量、生成速度与缓存命中率，悬停可看精确思考链与首字耗时。
+   - **动态实测宽度防挤压折行**：实时测量状态栏真实渲染宽度决定是否折行至输入框第二行，分屏缩窄绝不挤乱模型选择器或发送按钮；
+   - **支持 5 种统计周期切换（底部徽章循环切换 + 弹窗表格行直点切换）**，`localStorage` 持久化记住选择；Tooltip 支持鼠标移入保持不消失与文字选中复制；
+   - **全机大一统 Token 聚合引擎 + 冷热分层扫描缓存**：自动汇总当前主客户端、官方 CLI（`agy`）、IDE 及跨平台多账号目录的 SQLite 会话消耗（包含 `输入 + 输出 + 缓存读取` 全额口径），超过 48 小时未变更的历史冷库跳过日常 `statSync`，万级会话下依然 0% CPU 轻量化。
+2. **每轮回复 Turn 级精准微足迹 (Turn Footprint)**：
+   - 按 `steps` 表中的提问轮次与规划步数精确聚合，在每条 AI 回复底部 1:1 精准展示本轮总输出、步数、平均速度与总缓存命中率（`⚡ 14k out (17步) · 246 tok/s · 缓存 93%`），告别多步工具调用对齐错位。
 3. **长代码块自动折叠 + 悬浮吸顶复制**：
-   - 超长代码块（`>= 25` 行或 `>= 380px`）自动折叠并支持一键展开/收起，代码块头部在长文滚动时自动吸顶方便随时复制。
+   - 超长代码块（默认 `>= 25` 行或 `>= 380px`，可在 `user/config.json` 的 `customFeatures` 中自由调节或关闭）自动折叠并支持一键展开/收起，代码块头部在长文滚动时自动吸顶方便随时复制。
 4. **当前对话一键导出纯净 Markdown**：
    - 标题栏右上角新增「导出 MD」按钮：单击直接复制当前完整对话为纯净 Markdown，`Shift + 单击` 直接下载 `.md` 文件。
-5. **Antigravity 2.33+ / 2.35.1+ 调试端口自动适配（macOS 静默启动跳板）**：
+5. **Antigravity 2.33+ / 2.37.0+ 调试端口自动适配（macOS 静默启动跳板）**：
    - 针对新版客户端将 CDP 端口调整为显式 `--remote-debugging-port=0` Opt-in 机制，附带 `scripts/setup-macos-cdp-launcher.sh`，可一键生成 `LSUIElement` 静默跳板（绝不在 Dock 产生双图标），解决自动更新或点击 Dock 启动后补丁丢失的问题。
 
 ---
 
-## 🛠️ Antigravity 2.33+ / 2.35.1+ 快速启用指南
+## 🛠️ Antigravity 2.33+ / 2.37.0+ 快速启用指南
 
-1. **安装主题与后台守护进程**：
+1. **前置准备**：
+   - 安装 **Node.js `>= 22.13.0`**；
+   - 推荐从 [**Google Drive 全套资源包**](https://drive.google.com/drive/folders/1NX92SgVUqtSjWg6bt6sIJXy-cn7J_boC) 安装 `Anthropic Sans/Serif/Mono` 与 `Sarasa` 更纱黑体超集。
+2. **安装主题与后台守护进程**：
    ```bash
+   git clone https://github.com/MOBAI6/agy-theme.git
+   cd agy-theme
    node install.mjs install
-   node install.mjs verify
    ```
-2. **开启调试端口（macOS 用户推荐）**：
+3. **开启调试端口（macOS 用户推荐）**：
    ```bash
    bash scripts/setup-macos-cdp-launcher.sh
    ```
    执行后会将带原版图标的静默启动器生成到 `~/Applications/Antigravity.app`，将其拖到 Dock 栏替换原图标，以后点击即可永久自动启用主题与实时状态栏。
    > Windows/Linux 用户也可在启动快捷方式目标参数末尾加上 `--remote-debugging-port=0`。
+4. **验证实机生效**：
+   ```bash
+   node install.mjs verify
+   ```
 
 ---
 
 > 以下为原版 `chuanban-antigravity-theme-patch` 完整说明文档：
 
-# 船板的 Antigravity 书卷暖纸 × 官方碳黑昼夜双模式主题、字体优化与深度汉化全栈补丁 (v5.1.5 · 完整适配 Antigravity 2.31.1)
+# 船板的 Antigravity 书卷暖纸 × 官方碳黑昼夜双模式主题、字体优化与深度汉化全栈补丁 (v5.1.5-plus · 完整适配 Antigravity 2.37.0)
 
-[![Version](https://img.shields.io/badge/version-5.1.5-7A1F1A.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
-[![Antigravity](https://img.shields.io/badge/Antigravity-2.31.1%2B-D97757.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
+[![Version](https://img.shields.io/badge/version-5.1.5--plus-7A1F1A.svg)](https://github.com/MOBAI6/agy-theme)
+[![Antigravity](https://img.shields.io/badge/Antigravity-2.37.0%2B-D97757.svg)](https://github.com/MOBAI6/agy-theme)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0%20(22.13%2B%20Full)-339933.svg)](https://nodejs.org/)
-[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](https://github.com/MOBAI6/agy-theme)
 
 > **本页面为补丁主介绍、极简部署指南与版本演进说明。**  
-> 供 AI Agent 执行一键安装与二次改装读取的完整技术契约独立存放于仓库根目录的 **[`SKILL.md`](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/blob/main/SKILL.md)**。
+> 供 AI Agent 执行一键安装与二次改装读取的完整技术契约独立存放于仓库根目录的 **[`SKILL.md`](https://github.com/MOBAI6/agy-theme/blob/main/SKILL.md)**。
 
 ---
 
-## 🔗 核心资源链接与三端入口
+## 🔗 核心资源链接与入口
 
 | 端点名称 | 链接地址 | 定位与包含内容 |
 | :--- | :--- | :--- |
-| **1. Google Drive 全套资源包（含字体）** | [**Google Drive 官方共享文件夹**](https://drive.google.com/drive/folders/1NX92SgVUqtSjWg6bt6sIJXy-cn7J_boC) | **全项目成品包 + 全套必备字体库**。内置 **Anthropic 官方原版字体族**（`Anthropic Sans` / `Anthropic Serif` / `Anthropic Mono`）与 **更纱黑体超集**（`Sarasa-SuperTTC.ttc`）。 |
-| **2. GitHub 项目代码库** | [**Anarcadia/chuanban-antigravity-theme-patch**](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) | **成品补丁代码完全体**。包含预封装只读内核 `core/`、个人改装层 `user/`、一键安装器 `install.mjs` 及 Agent 专用的 [`SKILL.md`](https://github.com/Anarcadia/chuanban-antigravity-theme-patch/blob/main/SKILL.md)（字体请从上方 Google Drive 下载）。 |
-| **3. Notion 引导安装页** | [**chuanban-antigravity-theme-patch**](https://chuanban.notion.site/chuanban-antigravity-theme-patch-db7c5846f37546be9481cd791aed0554) | 备用说明与部署引导主页。 |
+| **1. GitHub 增强版代码库（推荐）** | [**MOBAI6/agy-theme**](https://github.com/MOBAI6/agy-theme) | **本仓库完整代码**。包含增强版 `core/` 内核、自定义插件层 `user/`、macOS 跳板脚本 `scripts/`、一键安装器 `install.mjs` 及 Agent 专用的 [`SKILL.md`](https://github.com/MOBAI6/agy-theme/blob/main/SKILL.md)。 |
+| **2. Google Drive 必备字体资源包** | [**Google Drive 原版字体共享文件夹**](https://drive.google.com/drive/folders/1NX92SgVUqtSjWg6bt6sIJXy-cn7J_boC) | **全套必备字体库**。内置 **Anthropic 官方原版字体族**（`Anthropic Sans` / `Anthropic Serif` / `Anthropic Mono`）与 **更纱黑体超集**（`Sarasa-SuperTTC.ttc`）。 |
+| **3. 上游原版仓库（致谢）** | [**Anarcadia/chuanban-antigravity-theme-patch**](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) | 上游原作者开源项目与设计灵感来源（[Notion 引导页](https://chuanban.notion.site/chuanban-antigravity-theme-patch-db7c5846f37546be9481cd791aed0554)）。 |
 
 ---
 
-## 🖼️ 实机样式演示
-
-### 1. 三栏工作台：高对比暖纸主题 + 古朴暗红蜡封输入框 + 同行实时指标胶囊 + 书卷衬线工件
-![三栏对话与工件阅读视图](assets/preview-workspace-chat-and-artifact.png)
-
-### 2. 新建对话首页：全界面深度汉化 + 聚焦浮现淡雅暗红蜡封外框
-![新建对话首页视图](assets/preview-home-new-conversation.png)
-
----
-
-## ✨ 补丁简介：核心定位与五大亮点（v5.1.5）
+## ✨ 补丁简介：核心定位与五大亮点（v5.1.5-plus）
 
 ### 1. 设计目的
 Google Antigravity 原生浅色界面偏冷刺眼、全局仅使用单一无衬线字体，长时间高强度阅读与编码容易视觉疲劳。本补丁以**纯运行时非侵入注入**的方式，将 Antigravity 重塑为兼具 **Anthropic 暖纸学术质感、官方原版高可读深色模式、四层中西文精密排版、全界面母语级汉化与实时模型遥测** 的主力工作台：
@@ -98,13 +96,13 @@ Google Antigravity 原生浅色界面偏冷刺眼、全局仅使用单一无衬�
 2. **复制发给你的 AI Agent（Antigravity / Claude Code / Codex / Cursor 等）**：
 
 > **💬 复制发给 Agent（新用户一键安装）**：  
-> 请帮我克隆 `https://github.com/Anarcadia/chuanban-antigravity-theme-patch.git`（或读取我已下载解压的补丁目录），严格按照仓库内的 `SKILL.md` 依次执行 `node install.mjs doctor`（Windows 下若未装字体请先用 `node install.mjs install-fonts` 注册字体）、`node install.mjs install` 和 `node install.mjs verify`，帮我一键部署好船板的 Antigravity 主题补丁并验证实机生效。
+> 请帮我克隆 `https://github.com/MOBAI6/agy-theme.git`（或读取我已下载解压的补丁目录），严格按照仓库内的 `SKILL.md` 依次执行 `node install.mjs doctor`（Windows 下若未装字体请先用 `node install.mjs install-fonts` 注册字体）、`node install.mjs install`（macOS 如未开启调试端口可运行 `bash scripts/setup-macos-cdp-launcher.sh`）和 `node install.mjs verify`，帮我一键部署好 Antigravity 增强主题补丁并验证实机生效。
 
-### 二、老版本用户无缝升级至 v5.1.5
+### 二、老版本用户无缝升级至 v5.1.5-plus
 `node install.mjs install` 会自动备份旧内核、接管旧版常驻服务，并无损保留你在 `~/.gemini/antigravity/theme-patch/user/` 中的个人配置：
 
 > **💬 复制发给 Agent（老用户无缝升级）**：  
-> 请帮我拉取最新的 `https://github.com/Anarcadia/chuanban-antigravity-theme-patch.git`，阅读其中的 `SKILL.md`，直接运行 `node install.mjs install` 和 `node install.mjs verify` 将我的环境升级至最新 `v5.1.5` 版本（若我旧脚本里有自定义的配色预设或字号修改，请迁移保留到 `~/.gemini/antigravity/theme-patch/user/` 改装层中）。
+> 请帮我拉取最新的 `https://github.com/MOBAI6/agy-theme.git`，阅读其中的 `SKILL.md`，直接运行 `node install.mjs install` 和 `node install.mjs verify` 将我的环境升级至最新增强版（保留我的 `~/.gemini/antigravity/theme-patch/user/` 自定义配置）。
 
 ### 三、后续与 Agent 对话定制风格或排障
 - **🎨 切换白天预设、调整字号或微调外观**：

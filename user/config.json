@@ -11,5 +11,12 @@
     "customCss": true,
     "customJs": true
   },
+  "customFeatures": {
+    "turnFootprints": true,
+    "codeCollapse": true,
+    "codeCollapseLines": 25,
+    "codeCollapseHeight": 380,
+    "exportMarkdown": true
+  },
   "themeVars": {}
 }

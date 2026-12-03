@@ -14,8 +14,14 @@
     return window.__ag_active_custom_instance !== CURRENT_INSTANCE_ID;
   }
 
-  const COLLAPSE_LINE_THRESHOLD = 25;
-  const COLLAPSE_HEIGHT_THRESHOLD = 380;
+  const CUSTOM_CFG = ctx.config && ctx.config.customFeatures && typeof ctx.config.customFeatures === 'object'
+    ? ctx.config.customFeatures
+    : {};
+  const ENABLE_TURN_FOOTPRINTS = CUSTOM_CFG.turnFootprints !== false;
+  const ENABLE_CODE_COLLAPSE = CUSTOM_CFG.codeCollapse !== false;
+  const ENABLE_EXPORT_MARKDOWN = CUSTOM_CFG.exportMarkdown !== false;
+  const COLLAPSE_LINE_THRESHOLD = Number(CUSTOM_CFG.codeCollapseLines) > 0 ? Number(CUSTOM_CFG.codeCollapseLines) : 25;
+  const COLLAPSE_HEIGHT_THRESHOLD = Number(CUSTOM_CFG.codeCollapseHeight) > 0 ? Number(CUSTOM_CFG.codeCollapseHeight) : 380;
 
   // ==========================================================================
   // 1. 上下文胶囊 512k 压缩进度条与多时间跨度视图切换 (会话 / 今日 / 本周 / 本月 / 今年 / 累积)
@@ -101,6 +107,38 @@
     });
   }
 
+  function selectQuotaMode(nextModeId) {
+    if (!QUOTA_MODES.some((m) => m.id === nextModeId)) return;
+    bottomQuotaMode = nextModeId;
+    try {
+      localStorage.setItem('ag_quota_period', bottomQuotaMode);
+    } catch {}
+    const textEl = document.getElementById('ag-live-metrics-text');
+    if (textEl) textEl.removeAttribute('data-ag-sig');
+    syncBottomMetrics();
+    updateTooltipActivePeriod(bottomQuotaMode);
+  }
+
+  function bindTooltipPeriodClicks(tt) {
+    if (!tt) return;
+    const rows = tt.querySelectorAll('.ag-tt-grid .ag-tt-tr[data-ag-period]');
+    rows.forEach((row) => {
+      if (row.hasAttribute('data-ag-period-bound')) return;
+      row.setAttribute('data-ag-period-bound', '1');
+      row.addEventListener('click', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const modeId = row.getAttribute('data-ag-period');
+        if (modeId) {
+          selectQuotaMode(modeId);
+        }
+      });
+    });
+    updateTooltipActivePeriod(getEffectiveQuotaMode());
+  }
+
+  window.__ag_on_tooltip_rendered = bindTooltipPeriodClicks;
+
   function bindQuotaBadgeClick(badgeEl) {
     if (!badgeEl || badgeEl.hasAttribute('data-ag-bound')) return;
     badgeEl.setAttribute('data-ag-bound', '1');
@@ -110,14 +148,7 @@
       const curMode = getEffectiveQuotaMode();
       const curIdx = QUOTA_MODES.findIndex((m) => m.id === curMode);
       const nextIdx = (curIdx + 1) % QUOTA_MODES.length;
-      bottomQuotaMode = QUOTA_MODES[nextIdx].id;
-      try {
-        localStorage.setItem('ag_quota_period', bottomQuotaMode);
-      } catch {}
-      const textEl = document.getElementById('ag-live-metrics-text');
-      if (textEl) textEl.removeAttribute('data-ag-sig');
-      syncBottomMetrics();
-      updateTooltipActivePeriod(bottomQuotaMode);
+      selectQuotaMode(QUOTA_MODES[nextIdx].id);
     });
   }
 
@@ -206,7 +237,12 @@
     }
 
     syncContextProgressBar(ctxPct);
-    updateTooltipActivePeriod(effectiveMode);
+    const ttEl = document.getElementById('ag-live-metrics-tooltip');
+    if (ttEl) {
+      bindTooltipPeriodClicks(ttEl);
+    } else {
+      updateTooltipActivePeriod(effectiveMode);
+    }
   }
 
   // 暴露给 core/runtime.js 的核心生命周期钩子，确保后台推送绝不冲刷覆盖用户选中的周期！
@@ -217,15 +253,20 @@
   };
 
   // ==========================================================================
-  // 1.3 每轮回复底部的单步微足迹 (Turn Footprint)
+  // 1.3 每轮回复底部的轮次级精准微足迹 (Turn Footprint)
   // ==========================================================================
   function enhanceTurnFootprints() {
+    if (!ENABLE_TURN_FOOTPRINTS) {
+      document.querySelectorAll('.ag-turn-footprint').forEach((n) => n.remove());
+      return;
+    }
     const responses = document.querySelectorAll('[data-testid="agent-response"]');
     if (responses.length === 0) return;
 
     const last = window.__ag_last_metrics;
+    const summaries = Array.isArray(last?.turnSummaries) && last.turnSummaries.length > 0 ? last.turnSummaries : null;
     const recent = last?.recentTurns || [];
-    if (recent.length === 0) return;
+    if (!summaries && recent.length === 0) return;
 
     const respArr = Array.from(responses);
     for (let i = 0; i < respArr.length; i++) {
@@ -233,12 +274,31 @@
       if (!card || !card.isConnected) continue;
 
       const offsetFromEnd = respArr.length - 1 - i;
-      const turnIndex = recent.length - 1 - offsetFromEnd;
-      const turn = turnIndex >= 0 && turnIndex < recent.length ? recent[turnIndex] : recent[recent.length - 1];
-      if (!turn) continue;
+      let turn = null;
+      let isTurnSummary = false;
+
+      if (summaries) {
+        const sIdx = summaries.length - 1 - offsetFromEnd;
+        if (sIdx >= 0 && sIdx < summaries.length && summaries[sIdx]) {
+          turn = summaries[sIdx];
+          isTurnSummary = true;
+        }
+      } else {
+        const turnIndex = recent.length - 1 - offsetFromEnd;
+        turn = turnIndex >= 0 && turnIndex < recent.length ? recent[turnIndex] : null;
+      }
+
+      if (!turn) {
+        const staleFp = card.querySelector('.ag-turn-footprint');
+        if (staleFp) staleFp.remove();
+        card.removeAttribute('data-ag-fp-sig');
+        continue;
+      }
 
       // 增量跳过：已渲染且版本一致则 0 DOM 操作，极大降低打字时的 CPU 开销
-      const cardSig = `${turn.idx}:${turn.outTok}:${turn.tps}`;
+      const cardSig = isTurnSummary
+        ? `T${turn.turnNo}:${turn.steps}:${turn.outTok}:${turn.tps}`
+        : `G${turn.idx}:${turn.outTok}:${turn.tps}`;
       if (card.getAttribute('data-ag-fp-sig') === cardSig) {
         continue;
       }
@@ -250,9 +310,15 @@
         card.appendChild(fp);
       }
 
-      const cacheRate = turn.ctx > 0 ? ((turn.cacheRead / turn.ctx) * 100).toFixed(0) : '0';
+      const cacheRate =
+        typeof turn.cacheRate === 'number'
+          ? String(turn.cacheRate)
+          : turn.ctx > 0
+          ? ((turn.cacheRead / turn.ctx) * 100).toFixed(0)
+          : '0';
+      const stepTag = isTurnSummary && turn.steps > 1 ? ` (${turn.steps}步)` : '';
       const fpText = [
-        `<span>⚡ ${formatTokens(turn.outTok)} out</span>`,
+        `<span>⚡ ${formatTokens(turn.outTok)} out${stepTag}</span>`,
         `<span class="ag-fp-sep">·</span>`,
         `<span>${turn.tps > 0 ? `${turn.tps} tok/s` : `${turn.totDur.toFixed(1)}s`}</span>`,
         `<span class="ag-fp-sep">·</span>`,
@@ -261,7 +327,8 @@
 
       if (fp.innerHTML !== fpText) {
         fp.innerHTML = fpText;
-        fp.title = `本步调用详情：输出 ${turn.outTok.toLocaleString()} (思考 ${turn.thinkTok.toLocaleString()} + 正文 ${turn.respTok.toLocaleString()}) | 耗时 ${turn.totDur.toFixed(1)}s (TTFT ${turn.ttft.toFixed(1)}s) | 输入 ${turn.inTok.toLocaleString()} + 缓存 ${turn.cacheRead.toLocaleString()}`;
+        const headLabel = isTurnSummary ? `第 ${turn.turnNo} 轮汇总 (${turn.steps}步调用)` : '本步调用详情';
+        fp.title = `${headLabel}：输出 ${turn.outTok.toLocaleString()} (思考 ${turn.thinkTok.toLocaleString()} + 正文 ${turn.respTok.toLocaleString()}) | 耗时 ${turn.totDur.toFixed(1)}s (TTFT ${turn.ttft.toFixed(1)}s) | 新增输入 ${turn.inTok.toLocaleString()} + 缓存 ${turn.cacheRead.toLocaleString()}`;
       }
       card.setAttribute('data-ag-fp-sig', cardSig);
     }
@@ -300,6 +367,7 @@
   }
 
   function enhanceCodeBlocks() {
+    if (!ENABLE_CODE_COLLAPSE) return;
     const blocks = document.querySelectorAll(
       '[data-markdown-root] .code-block, .prose .code-block, .markdown .code-block'
     );
@@ -621,8 +689,12 @@
   }
 
   function ensureExportButton() {
-    const isChatPage = window.location.pathname.startsWith('/c/');
     let btn = document.getElementById('ag-export-md-btn');
+    if (!ENABLE_EXPORT_MARKDOWN) {
+      if (btn) btn.remove();
+      return;
+    }
+    const isChatPage = window.location.pathname.startsWith('/c/');
 
     if (!isChatPage) {
       if (btn) btn.style.display = 'none';
@@ -761,6 +833,9 @@
     ctx.onCleanup(() => {
       if (window.__ag_active_custom_instance === CURRENT_INSTANCE_ID) {
         window.__ag_active_custom_instance = null;
+      }
+      if (window.__ag_on_tooltip_rendered === bindTooltipPeriodClicks) {
+        window.__ag_on_tooltip_rendered = null;
       }
       try {
         observer.disconnect();

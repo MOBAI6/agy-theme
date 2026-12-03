@@ -907,6 +907,8 @@ body[data-agy-theme][data-newux-theme="onyx"].dark .agy-sidebar-row[data-selecte
 #ag-live-metrics-tooltip[data-visible="1"] {
   opacity: 1 !important;
   visibility: visible !important;
+  pointer-events: auto !important;
+  user-select: text !important;
   transform: translateY(0);
 }
 
@@ -986,8 +988,23 @@ body[data-agy-theme][data-newux-theme="onyx"].dark .agy-sidebar-row[data-selecte
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1px 0;
+  padding: 2px 4px;
+  margin: 0 -4px;
+  border-radius: 4px;
   line-height: 1.45;
+  transition: background-color 0.12s ease;
+}
+
+#ag-live-metrics-tooltip .ag-tt-tr.ag-tt-clickable {
+  cursor: pointer;
+}
+
+#ag-live-metrics-tooltip .ag-tt-tr.ag-tt-clickable:hover {
+  background-color: rgba(120, 113, 108, 0.12);
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-live-metrics-tooltip .ag-tt-tr.ag-tt-clickable:hover {
+  background-color: rgba(255, 255, 255, 0.08);
 }
 
 #ag-live-metrics-tooltip .ag-tt-th {

@@ -21,15 +21,11 @@ description: 船板的 Antigravity 2.0 主题、字体与深度汉化全栈成�
 1. **Google Drive 完全资源包（全项目成品包 + 全套商业/开源字体库）**
    - 链接：<https://drive.google.com/drive/folders/1NX92SgVUqtSjWg6bt6sIJXy-cn7J_boC>
    - 包含：**v5.1.5 完整项目成品包 + 全套必备字体包（Anthropic 官方字体族 `Anthropic Sans` / `Anthropic Serif` / `Anthropic Mono` + 更纱黑体 `Sarasa-SuperTTC.ttc` 超集）**。
-2. **GitHub 权威代码库（成品补丁仓库与 `SKILL.md` 本体）**
-   - 仓库：<https://github.com/Anarcadia/chuanban-antigravity-theme-patch>
-   - 包含：全部 `core/` 黄金内核、`user/` 改装模板、`install.mjs` CLI 与本 `SKILL.md`（字体文件请从上方 Google Drive 链接下载）。
+2. **GitHub 增强版代码库（成品补丁仓库与 `SKILL.md` 本体）**
+   - 仓库：<https://github.com/MOBAI6/agy-theme>
+   - 包含：全部 `core/` 内核、`user/` 增强改装模板（含可配置 `customFeatures`）、macOS CDP 跳板脚本 `scripts/setup-macos-cdp-launcher.sh`、`install.mjs` CLI 与本 `SKILL.md`（字体文件请从上方 Google Drive 链接下载；上游原作者仓库：<https://github.com/Anarcadia/chuanban-antigravity-theme-patch>）。
 3. **Notion 引导主页**
    - 链接：<https://chuanban.notion.site/chuanban-antigravity-theme-patch-db7c5846f37546be9481cd791aed0554>
-
-### 实机样式基准参考
-- **三栏对话与工件视图（高对比暖白 + 暗红蜡封 + 同行实时指标胶囊）**：[`assets/preview-workspace-chat-and-artifact.png`](assets/preview-workspace-chat-and-artifact.png)
-- **新建对话首页视图（全界面汉化 + 首页蜡封聚焦态）**：[`assets/preview-home-new-conversation.png`](assets/preview-home-new-conversation.png)
 
 ---
 

@@ -138,15 +138,23 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
     endpoints.push(resolveChannelPaths('insiders', userCfg));
   }
 
-  // 动态自动发现 ~/.agy-profiles/ (acc2, acc3...) 的 DevToolsActivePort，使所有分身客户端一律享受美化
+  // 动态自动发现 ~/.agy-profiles/ (acc2, acc3...) 的 DevToolsActivePort（全平台兼容）
   const profilesDir = path.join(home, '.agy-profiles');
   if (fs.existsSync(profilesDir)) {
     try {
       const subs = fs.readdirSync(profilesDir, { withFileTypes: true });
       for (const ent of subs) {
         if (ent.isDirectory()) {
-          const accPortFile = path.join(profilesDir, ent.name, 'Library', 'Application Support', 'Antigravity', 'DevToolsActivePort');
-          const accConvDir = path.join(profilesDir, ent.name, '.gemini', 'antigravity', 'conversations');
+          const profBase = path.join(profilesDir, ent.name);
+          let accPortFile;
+          if (process.platform === 'darwin') {
+            accPortFile = path.join(profBase, 'Library', 'Application Support', 'Antigravity', 'DevToolsActivePort');
+          } else if (process.platform === 'win32') {
+            accPortFile = path.join(profBase, 'AppData', 'Roaming', 'Antigravity', 'DevToolsActivePort');
+          } else {
+            accPortFile = path.join(profBase, '.config', 'Antigravity', 'DevToolsActivePort');
+          }
+          const accConvDir = path.join(profBase, '.gemini', 'antigravity', 'conversations');
           endpoints.push({
             channel: `profile-${ent.name}`,
             portFile: accPortFile,
@@ -257,6 +265,7 @@ function rebuildBundleIfNeeded() {
   }
   modules.metricsCapsule = modules.metrics;
 
+  const customFeatures = !SAFE_MODE && userCfg.customFeatures && typeof userCfg.customFeatures === 'object' ? userCfg.customFeatures : {};
   const themeVars = !SAFE_MODE && userCfg.themeVars && typeof userCfg.themeVars === 'object' ? userCfg.themeVars : {};
   const endpoints = resolveActiveChannelEndpoints(channel, userCfg);
 
@@ -285,6 +294,7 @@ function rebuildBundleIfNeeded() {
     preset,
     contextLimit,
     modules,
+    customFeatures,
     themeVars,
     selectors: normalizedSelectors,
     allowedOrigins: Array.isArray(userCfg.allowedOrigins)
@@ -312,7 +322,7 @@ function rebuildBundleIfNeeded() {
     .update(customCss)
     .update(JSON.stringify(mergedDict))
     .update(customJs)
-    .update(JSON.stringify({ preset, modules, themeVars, selectors: activeConfig.selectors }))
+    .update(JSON.stringify({ preset, modules, customFeatures, themeVars, selectors: activeConfig.selectors }))
     .digest('hex')
     .slice(0, 8);
 
@@ -336,6 +346,7 @@ function rebuildBundleIfNeeded() {
       preset,
       contextLimit,
       modules,
+      customFeatures,
       themeVars
     },
     customJs
@@ -528,12 +539,17 @@ function fmtNum(n) {
 }
 
 // ============================================================================
-// 4.1 全局 Token 跨会话增量缓存与多时间维度聚合引擎
+// 4.1 全局 Token 跨会话冷热分层增量缓存与多时间维度聚合引擎
 // ============================================================================
-const globalDbFileCache = new Map(); // dbPath -> { mtimeMs, size, records: [{ ts, inTok, outTok, cacheRead, thinkTok, respTok }] }
+const globalDbFileCache = new Map(); // dbPath -> { mtimeMs, size, maxTs, sum, records }
+const globalDirMtimeCache = new Map(); // dir -> mtimeMs
+let cachedAllDbPaths = [];
+let lastFullDirWalkTime = 0;
 let cachedGlobalTokenStats = null;
 let lastGlobalScanTime = 0;
-const GLOBAL_SCAN_THROTTLE_MS = 10000; // 降低全局扫描频次至 10 秒节流，大幅减少后台磁盘与 CPU 占用
+const GLOBAL_SCAN_THROTTLE_MS = 10000; // 10 秒节流
+const FULL_WALK_INTERVAL_MS = 300000; // 5 分钟全目录保底校验一次
+const COLD_ARCHIVE_AGE_MS = 48 * 3600 * 1000; // 超过 48 小时未变动的库归入冷基线，跳过日常 statSync
 
 function resolveAllConversationsDirs(primaryDir) {
   const dirs = new Set();
@@ -580,23 +596,49 @@ function getGlobalTokenStats(conversationsDir) {
   }
 
   const allDirs = resolveAllConversationsDirs(conversationsDir);
-  const activePaths = new Set();
-  const fileTasks = [];
-
-  for (let dIdx = 0; dIdx < allDirs.length; dIdx++) {
-    const dir = allDirs[dIdx];
-    try {
-      const names = fs.readdirSync(dir).filter((f) => f.endsWith('.db') && !f.includes('-journal'));
-      for (let nIdx = 0; nIdx < names.length; nIdx++) {
-        const filePath = path.join(dir, names[nIdx]);
-        activePaths.add(filePath);
-        fileTasks.push(filePath);
+  let needDirWalk = now - lastFullDirWalkTime >= FULL_WALK_INTERVAL_MS || cachedAllDbPaths.length === 0;
+  if (!needDirWalk) {
+    for (let i = 0; i < allDirs.length; i++) {
+      try {
+        const dst = fs.statSync(allDirs[i], { throwIfNoEntry: false });
+        if (!dst || globalDirMtimeCache.get(allDirs[i]) !== dst.mtimeMs) {
+          needDirWalk = true;
+          break;
+        }
+      } catch {
+        needDirWalk = true;
+        break;
       }
-    } catch {}
+    }
   }
 
-  for (let fIdx = 0; fIdx < fileTasks.length; fIdx++) {
-    const filePath = fileTasks[fIdx];
+  if (needDirWalk) {
+    const nextPaths = [];
+    for (let dIdx = 0; dIdx < allDirs.length; dIdx++) {
+      const dir = allDirs[dIdx];
+      try {
+        const dst = fs.statSync(dir, { throwIfNoEntry: false });
+        if (dst) globalDirMtimeCache.set(dir, dst.mtimeMs);
+        const names = fs.readdirSync(dir).filter((f) => f.endsWith('.db') && !f.includes('-journal'));
+        for (let nIdx = 0; nIdx < names.length; nIdx++) {
+          nextPaths.push(path.join(dir, names[nIdx]));
+        }
+      } catch {}
+    }
+    cachedAllDbPaths = nextPaths;
+    lastFullDirWalkTime = now;
+  }
+
+  const activePaths = new Set(cachedAllDbPaths);
+  const hotThreshold = now - COLD_ARCHIVE_AGE_MS;
+
+  for (let fIdx = 0; fIdx < cachedAllDbPaths.length; fIdx++) {
+    const filePath = cachedAllDbPaths[fIdx];
+    const cached = globalDbFileCache.get(filePath);
+    // 冷库跳过 statSync（仅在 5 分钟保底全扫或目录变动后由冷转热检查时再校验一次）
+    if (cached && !needDirWalk && cached.mtimeMs < hotThreshold) {
+      continue;
+    }
 
     let st = null;
     try {
@@ -606,7 +648,6 @@ function getGlobalTokenStats(conversationsDir) {
     }
     if (!st) continue;
 
-    const cached = globalDbFileCache.get(filePath);
     if (cached && cached.mtimeMs === st.mtimeMs && cached.size === st.size) {
       continue;
     }
@@ -630,6 +671,8 @@ function getGlobalTokenStats(conversationsDir) {
 
       const gens = db.prepare('SELECT idx, data FROM gen_metadata ORDER BY idx ASC').all();
       const records = [];
+      const sum = { inTok: 0, outTok: 0, cacheRead: 0, thinkTok: 0, respTok: 0, calls: 0 };
+      let maxTs = 0;
       for (let i = 0; i < gens.length; i++) {
         const top = parseProto(gens[i].data);
         const chat = top.has(1) ? parseProto(top.get(1)) : null;
@@ -647,12 +690,21 @@ function getGlobalTokenStats(conversationsDir) {
           (i < timestamps.length ? timestamps[i] : null) ||
           (timestamps.length > 0 ? timestamps[timestamps.length - 1] : st.mtimeMs) ||
           now;
+        if (ts > maxTs) maxTs = ts;
+        sum.inTok += inTok;
+        sum.outTok += outTok;
+        sum.cacheRead += cacheRead;
+        sum.thinkTok += thinkTok;
+        sum.respTok += respTok;
+        sum.calls++;
         records.push({ ts, inTok, outTok, cacheRead, thinkTok, respTok });
       }
 
       globalDbFileCache.set(filePath, {
         mtimeMs: st.mtimeMs,
         size: st.size,
+        maxTs,
+        sum,
         records
       });
     } catch {
@@ -686,6 +738,15 @@ function getGlobalTokenStats(conversationsDir) {
     all: createBucket()
   };
 
+  const addSum = (b, s) => {
+    b.inTok += s.inTok;
+    b.outTok += s.outTok;
+    b.cacheRead += s.cacheRead;
+    b.thinkTok += s.thinkTok;
+    b.respTok += s.respTok;
+    b.calls += s.calls;
+  };
+
   const addRec = (b, r) => {
     b.inTok += r.inTok;
     b.outTok += r.outTok;
@@ -696,7 +757,19 @@ function getGlobalTokenStats(conversationsDir) {
   };
 
   for (const entry of globalDbFileCache.values()) {
-    const list = entry.records;
+    const { sum, maxTs, records: list } = entry;
+    if (sum && maxTs > 0 && maxTs < startOfYear) {
+      // 去年及更早历史会话 O(1) 累加，不循环明细
+      addSum(buckets.all, sum);
+      continue;
+    }
+    if (sum && maxTs > 0 && maxTs < startOfMonth) {
+      addSum(buckets.all, sum);
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].ts >= startOfYear) addRec(buckets.year, list[i]);
+      }
+      continue;
+    }
     for (let i = 0; i < list.length; i++) {
       const r = list[i];
       addRec(buckets.all, r);
@@ -761,20 +834,23 @@ function parseGenMetadataRow(r) {
 }
 
 function resolveModelContextLimit(modelId, modelName, currentCtx, configuredLimit = 256000) {
-  if (configuredLimit && configuredLimit !== 256000) {
+  if (configuredLimit && configuredLimit !== 'auto' && configuredLimit !== 256000) {
     return configuredLimit;
   }
   const tag = `${modelId || ''} ${modelName || ''}`.toLowerCase();
   if (/\b1m\b|1000k|1048576/.test(tag)) {
     return 1000000;
   }
-  if (tag.includes('gemini')) {
-    return 512000;
+  if (tag.includes('gemini') || tag.includes('hydrogen')) {
+    return currentCtx > 512000 ? 1000000 : 512000;
   }
-  if (tag.includes('claude')) {
+  if (tag.includes('claude') || tag.includes('sonnet') || tag.includes('opus') || tag.includes('haiku')) {
     return currentCtx > 210000 ? 512000 : 200000;
   }
-  return currentCtx > 256000 ? 512000 : (configuredLimit || 256000);
+  if (tag.includes('gpt') || tag.includes('codex')) {
+    return currentCtx > 272000 ? 512000 : 272000;
+  }
+  return currentCtx > 256000 ? 512000 : 256000;
 }
 
 function escapeHtmlSafe(str) {
@@ -828,6 +904,19 @@ function parseConversationMetrics(cascadeId, conversationsDir) {
       .prepare('SELECT COUNT(*) AS cnt FROM steps WHERE step_type = 15 AND idx > ?')
       .get(lastUserStepIdx);
     const rawTurnSteps = turnStat?.cnt ?? 0;
+
+    // 统计每轮提问分别包含多少个规划/调用步数，供前端单轮微足迹 1:1 精准对齐
+    const turnSeqRows = db
+      .prepare('SELECT step_type FROM steps WHERE step_type IN (14, 15) ORDER BY idx ASC')
+      .all();
+    const turnStepCounts = [];
+    for (let s = 0; s < turnSeqRows.length; s++) {
+      if (turnSeqRows[s].step_type === 14) {
+        turnStepCounts.push(0);
+      } else if (turnStepCounts.length > 0) {
+        turnStepCounts[turnStepCounts.length - 1]++;
+      }
+    }
 
     let inc = incrementalMetricsMap.get(dbPath);
     if (
@@ -924,7 +1013,66 @@ function parseConversationMetrics(cascadeId, conversationsDir) {
       return emptyPayload;
     }
 
-    // 统计最后一条用户提问之后的模型规划步数，并从有效调用末尾切片汇总，消除按位置对齐的错位风险
+    // 从 valid 末尾按轮次步数切片聚合最近 30 轮完整回答指标，彻底消除单步与轮次气泡的错位
+    const recentTurnCounts = turnStepCounts.slice(-30);
+    const turnSummaries = [];
+    let cursorEnd = valid.length;
+    for (let t = recentTurnCounts.length - 1; t >= 0; t--) {
+      const cnt = recentTurnCounts[t];
+      if (cnt <= 0) {
+        turnSummaries.unshift(null);
+        continue;
+      }
+      const start = Math.max(0, cursorEnd - cnt);
+      const slice = valid.slice(start, cursorEnd);
+      cursorEnd = start;
+      if (slice.length === 0) {
+        turnSummaries.unshift(null);
+        continue;
+      }
+      let tIn = 0;
+      let tCache = 0;
+      let tOut = 0;
+      let tThink = 0;
+      let tResp = 0;
+      let tDur = 0;
+      let tStreamDur = 0;
+      let tStreamOut = 0;
+      for (let j = 0; j < slice.length; j++) {
+        const it = slice[j];
+        tIn += it.inTok;
+        tCache += it.cacheRead;
+        tOut += it.outTok;
+        tThink += it.thinkTok;
+        tResp += it.respTok;
+        tDur += it.totDur;
+        if (it.stream >= 0.25 && it.outTok / it.stream <= 600) {
+          tStreamDur += it.stream;
+          tStreamOut += it.outTok;
+        }
+      }
+      const tail = slice[slice.length - 1];
+      const avgTps = tStreamDur > 0 ? Math.round(tStreamOut / tStreamDur) : (tDur > 0 ? Math.round(tOut / tDur) : 0);
+      const totalCtxUsed = tIn + tCache;
+      const avgCacheRate = totalCtxUsed > 0 ? Math.round((tCache / totalCtxUsed) * 100) : 0;
+      turnSummaries.unshift({
+        turnNo: turnStepCounts.length - (recentTurnCounts.length - 1 - t),
+        steps: slice.length,
+        inTok: tIn,
+        cacheRead: tCache,
+        outTok: tOut,
+        thinkTok: tThink,
+        respTok: tResp,
+        ctx: tail.ctx,
+        ttft: Number(slice[0].ttft.toFixed(1)),
+        totDur: Number(tDur.toFixed(1)),
+        tps: avgTps,
+        cacheRate: avgCacheRate,
+        modelName: tail.modelName || ''
+      });
+    }
+
+    // 统计最后一条用户提问之后的模型规划步数，并从有效调用末尾切片汇总
     const turnSlice = rawTurnSteps > 0 ? valid.slice(-rawTurnSteps) : [];
     const turnSteps = turnSlice.length;
     let turnOut = 0;
@@ -992,14 +1140,14 @@ function parseConversationMetrics(cascadeId, conversationsDir) {
     const g = getGlobalTokenStats(conversationsDir);
     if (g) {
       tooltipHtml.push(
-        `<div class="ag-tt-hdr ag-tt-sec"><span>全域 Token 消耗汇总</span><span class="ag-tt-subtag">日 · 周 · 月 · 年 · 总</span></div>`,
+        `<div class="ag-tt-hdr ag-tt-sec"><span>全域 Token 消耗汇总 (点击行可切换周期)</span><span class="ag-tt-subtag">日 · 周 · 月 · 年 · 总</span></div>`,
         `<div class="ag-tt-grid">`,
         `  <div class="ag-tt-tr ag-tt-th"><span class="ag-tt-c-per">周期</span><span class="ag-tt-c-tok">输入</span><span class="ag-tt-c-tok">输出</span><span class="ag-tt-c-tok">缓存读取</span><span class="ag-tt-c-cnt">调用</span></div>`,
-        `  <div class="ag-tt-tr"><span class="ag-tt-c-per">今日</span><span class="ag-tt-c-tok">${fmtTok(g.today.inTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.today.outTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.today.cacheRead)}</span><span class="ag-tt-c-cnt">${g.today.calls}</span></div>`,
-        `  <div class="ag-tt-tr"><span class="ag-tt-c-per">本周</span><span class="ag-tt-c-tok">${fmtTok(g.week.inTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.week.outTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.week.cacheRead)}</span><span class="ag-tt-c-cnt">${g.week.calls}</span></div>`,
-        `  <div class="ag-tt-tr"><span class="ag-tt-c-per">本月</span><span class="ag-tt-c-tok">${fmtTok(g.month.inTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.month.outTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.month.cacheRead)}</span><span class="ag-tt-c-cnt">${g.month.calls}</span></div>`,
-        `  <div class="ag-tt-tr"><span class="ag-tt-c-per">今年</span><span class="ag-tt-c-tok">${fmtTok(g.year.inTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.year.outTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.year.cacheRead)}</span><span class="ag-tt-c-cnt">${g.year.calls}</span></div>`,
-        `  <div class="ag-tt-tr ag-tt-tr-total"><span class="ag-tt-c-per">累积</span><span class="ag-tt-c-tok">${fmtTok(g.all.inTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.all.outTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.all.cacheRead)}</span><span class="ag-tt-c-cnt">${g.all.calls}</span></div>`,
+        `  <div class="ag-tt-tr ag-tt-clickable" data-ag-period="today" role="button" tabindex="0"><span class="ag-tt-c-per">今日</span><span class="ag-tt-c-tok">${fmtTok(g.today.inTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.today.outTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.today.cacheRead)}</span><span class="ag-tt-c-cnt">${g.today.calls}</span></div>`,
+        `  <div class="ag-tt-tr ag-tt-clickable" data-ag-period="week" role="button" tabindex="0"><span class="ag-tt-c-per">本周</span><span class="ag-tt-c-tok">${fmtTok(g.week.inTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.week.outTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.week.cacheRead)}</span><span class="ag-tt-c-cnt">${g.week.calls}</span></div>`,
+        `  <div class="ag-tt-tr ag-tt-clickable" data-ag-period="month" role="button" tabindex="0"><span class="ag-tt-c-per">本月</span><span class="ag-tt-c-tok">${fmtTok(g.month.inTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.month.outTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.month.cacheRead)}</span><span class="ag-tt-c-cnt">${g.month.calls}</span></div>`,
+        `  <div class="ag-tt-tr ag-tt-clickable" data-ag-period="year" role="button" tabindex="0"><span class="ag-tt-c-per">今年</span><span class="ag-tt-c-tok">${fmtTok(g.year.inTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.year.outTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.year.cacheRead)}</span><span class="ag-tt-c-cnt">${g.year.calls}</span></div>`,
+        `  <div class="ag-tt-tr ag-tt-tr-total ag-tt-clickable" data-ag-period="all" role="button" tabindex="0"><span class="ag-tt-c-per">累积</span><span class="ag-tt-c-tok">${fmtTok(g.all.inTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.all.outTok)}</span><span class="ag-tt-c-tok">${fmtTok(g.all.cacheRead)}</span><span class="ag-tt-c-cnt">${g.all.calls}</span></div>`,
         `</div>`,
         `<div class="ag-tt-note">* 汇总范围：全机大一统 (GUI客户端 + 主CLI agy + 多账号区 .agy-profiles)</div>`,
         `<div class="ag-tt-note">* 实际计费主要取决于「输入+输出」，「缓存读取」享 1~2.5折大幅优惠</div>`
@@ -1026,6 +1174,7 @@ function parseConversationMetrics(cascadeId, conversationsDir) {
         resolvedContextLimit,
         modelName: last.modelName || ''
       },
+      turnSummaries,
       recentTurns: valid.slice(-20).map((v) => ({
         idx: v.idx,
         inTok: v.inTok,

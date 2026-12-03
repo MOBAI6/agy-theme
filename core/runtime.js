@@ -580,6 +580,33 @@
     } else if (tt && tt.parentElement !== document.body && document.body) {
       document.body.appendChild(tt);
     }
+    if (tt && !tt.hasAttribute('data-ag-tt-bound')) {
+      tt.setAttribute('data-ag-tt-bound', '1');
+      if (!window.__ag_tt_state) {
+        window.__ag_tt_state = { pillHover: false, ttHover: false, timer: null };
+      }
+      tt.addEventListener('mouseenter', () => {
+        const st = window.__ag_tt_state;
+        if (!st) return;
+        st.ttHover = true;
+        if (st.timer) {
+          clearTimeout(st.timer);
+          st.timer = null;
+        }
+      });
+      tt.addEventListener('mouseleave', () => {
+        const st = window.__ag_tt_state;
+        if (!st) return;
+        st.ttHover = false;
+        if (st.timer) clearTimeout(st.timer);
+        st.timer = setTimeout(() => {
+          st.timer = null;
+          if (!st.pillHover && !st.ttHover) {
+            tt.removeAttribute('data-visible');
+          }
+        }, 180);
+      });
+    }
     return tt;
   }
 
@@ -640,7 +667,9 @@
           if (rw <= 0) return;
           const lw = measureNaturalLeftWidth(curLeft);
           const rgw = curRight ? curRight.offsetWidth || 0 : 0;
-          const sig = rw + ':' + lw + ':' + rgw;
+          const curPill = document.getElementById('ag-live-metrics-pill');
+          const pw = curPill ? Math.max(curPill.offsetWidth || 0, curPill.scrollWidth || 0) : 0;
+          const sig = rw + ':' + lw + ':' + rgw + ':' + pw;
           if (sig !== window.__ag_last_metrics_layout_sig) {
             if (typeof window.__ag_ensure_metrics_pill_fn === 'function') {
               window.__ag_ensure_metrics_pill_fn(true);
@@ -699,18 +728,22 @@
       pill = document.createElement('div');
       pill.id = 'ag-live-metrics-pill';
       pill.innerHTML = '<span id="ag-live-metrics-text"></span>';
-      let ttDebounceTimer = null;
+      if (!window.__ag_tt_state) {
+        window.__ag_tt_state = { pillHover: false, ttHover: false, timer: null };
+      }
       pill.addEventListener('mouseenter', () => {
-        if (ttDebounceTimer) {
-          clearTimeout(ttDebounceTimer);
-          ttDebounceTimer = null;
+        const st = window.__ag_tt_state;
+        st.pillHover = true;
+        if (st.timer) {
+          clearTimeout(st.timer);
+          st.timer = null;
         }
         const tt = ensureMetricsTooltip();
         if (!tt || !tt.innerHTML) return;
         const r = pill.getBoundingClientRect();
-        const ttWidth = Math.min(440, Math.max(370, tt.offsetWidth || 400));
+        const ttWidth = Math.min(450, Math.max(360, tt.offsetWidth || 400));
         const left = Math.max(12, Math.min(r.left, window.innerWidth - ttWidth - 16));
-        const bottomPx = Math.min(window.innerHeight - r.top + 8, window.innerHeight - (tt.offsetHeight || 220) - 12);
+        const bottomPx = Math.min(window.innerHeight - r.top + 4, window.innerHeight - (tt.offsetHeight || 220) - 12);
         tt.style.top = 'auto';
         tt.style.height = 'auto';
         tt.style.left = left + 'px';
@@ -718,11 +751,16 @@
         tt.setAttribute('data-visible', '1');
       });
       pill.addEventListener('mouseleave', () => {
-        if (ttDebounceTimer) clearTimeout(ttDebounceTimer);
-        ttDebounceTimer = setTimeout(() => {
-          const tt = document.getElementById('ag-live-metrics-tooltip');
-          if (tt) tt.removeAttribute('data-visible');
-        }, 120);
+        const st = window.__ag_tt_state;
+        st.pillHover = false;
+        if (st.timer) clearTimeout(st.timer);
+        st.timer = setTimeout(() => {
+          st.timer = null;
+          if (!st.pillHover && !st.ttHover) {
+            const tt = document.getElementById('ag-live-metrics-tooltip');
+            if (tt) tt.removeAttribute('data-visible');
+          }
+        }, 180);
       });
     }
 
@@ -732,7 +770,8 @@
     if (rowW <= 0) return pill;
     const leftW = measureNaturalLeftWidth(leftGroup);
     const rightW = rightGroup ? rightGroup.offsetWidth || 0 : 0;
-    const curLayoutSig = rowW + ':' + leftW + ':' + rightW;
+    const pillNaturalW = Math.max(pill.offsetWidth || 0, pill.scrollWidth || 0);
+    const curLayoutSig = rowW + ':' + leftW + ':' + rightW + ':' + pillNaturalW;
 
     const isMountedHere =
       pill.parentElement === leftGroup || (bottomRow.parentElement && pill.parentElement === bottomRow.parentElement);
@@ -744,9 +783,13 @@
     window.__ag_last_row_width = rowW;
     const availMiddleW = rowW - leftW - rightW - 8;
 
+    // 动态结合胶囊真实宽度做折行阈值滞回判断，防止宽状态栏在窄窗挤压重叠
+    const enterThreshold = pillNaturalW > 0 ? Math.max(MIDDLE_ENTER_BOTTOM_PX, pillNaturalW + 14) : MIDDLE_ENTER_BOTTOM_PX;
+    const exitThreshold = pillNaturalW > 0 ? Math.max(MIDDLE_EXIT_BOTTOM_PX, pillNaturalW + 32) : MIDDLE_EXIT_BOTTOM_PX;
+
     const prevMode = resetHysteresis ? 'middle' : pill.getAttribute('data-ag-row-mode') || 'middle';
     const useBottomRow =
-      prevMode === 'bottom' ? availMiddleW < MIDDLE_EXIT_BOTTOM_PX : availMiddleW < MIDDLE_ENTER_BOTTOM_PX;
+      prevMode === 'bottom' ? availMiddleW < exitThreshold : availMiddleW < enterThreshold;
     const rowMode = useBottomRow ? 'bottom' : 'middle';
 
     if (bottomRow.getAttribute('data-ag-row-mode') !== rowMode) {
@@ -793,6 +836,11 @@
       }
       if (ttEl && ttEl.innerHTML !== payload.tooltipHtml) {
         ttEl.innerHTML = payload.tooltipHtml;
+      }
+      if (typeof window.__ag_on_tooltip_rendered === 'function') {
+        try {
+          window.__ag_on_tooltip_rendered(ttEl);
+        } catch (e) {}
       }
       if (pill.style.display !== 'inline-flex') {
         pill.style.display = 'inline-flex';

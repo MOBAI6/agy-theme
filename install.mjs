@@ -34,7 +34,7 @@ process.emitWarning = function (warning, ...rest) {
 
 const GOOGLE_DRIVE_URL = 'https://drive.google.com/drive/folders/1NX92SgVUqtSjWg6bt6sIJXy-cn7J_boC';
 const NOTION_GUIDE_URL = 'https://chuanban.notion.site/chuanban-antigravity-theme-patch-db7c5846f37546be9481cd791aed0554';
-const GITHUB_REPO_URL = 'https://github.com/Anarcadia/chuanban-antigravity-theme-patch';
+const GITHUB_REPO_URL = 'https://github.com/MOBAI6/agy-theme';
 
 const ALLOWED_ORIGINS = [
   'http://127.0.0.1',
@@ -1015,6 +1015,11 @@ async function runInstall() {
       2
     )
   );
+  if (process.platform === 'darwin' && !live.reachable) {
+    console.log('\n[提示 · Antigravity 2.33+/2.37+ 调试端口启用]');
+    console.log('检测到客户端尚未携带 --remote-debugging-port=0 启动。推荐运行以下脚本生成 Dock 静默启动跳板：');
+    console.log(`  bash "${path.join(__dirname, 'scripts', 'setup-macos-cdp-launcher.sh')}"`);
+  }
 }
 
 async function runVerify() {
