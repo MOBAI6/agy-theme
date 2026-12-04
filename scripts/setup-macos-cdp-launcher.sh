@@ -55,15 +55,21 @@ cat > "$LAUNCHER_APP/Contents/MacOS/launcher" << 'EOF'
 APP_PATH="/Applications/Antigravity.app"
 PORT_FILE="$HOME/Library/Application Support/Antigravity/DevToolsActivePort"
 
-if pgrep -f "/Applications/Antigravity.app/Contents/MacOS/Antigravity" >/dev/null 2>&1; then
+find_main_pid() {
+    ps -eo pid=,args= | awk '/\/Applications\/Antigravity\.app\/Contents\/MacOS\/Antigravity/ && !/\.agy-profiles/ && !/user-data-dir=/ && !/awk/ {print $1; exit}'
+}
+
+MAIN_PID=$(find_main_pid)
+
+if [ -n "$MAIN_PID" ]; then
     if [ -f "$PORT_FILE" ]; then
         /usr/bin/open -a "$APP_PATH"
         exit 0
     fi
     /usr/bin/osascript -e 'display notification "检测到未开启调试端口，正在优雅重启以恢复状态栏与主题..." with title "Antigravity"' >/dev/null 2>&1 || true
-    /usr/bin/osascript -e 'quit app "Antigravity"' >/dev/null 2>&1 || true
+    kill -TERM "$MAIN_PID" >/dev/null 2>&1 || /usr/bin/osascript -e 'quit app "Antigravity"' >/dev/null 2>&1 || true
     for i in {1..50}; do
-        if ! pgrep -f "/Applications/Antigravity.app/Contents/MacOS/Antigravity" >/dev/null 2>&1; then
+        if [ -z "$(find_main_pid)" ]; then
             break
         fi
         sleep 0.1

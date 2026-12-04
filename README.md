@@ -1,8 +1,8 @@
-# Antigravity 书卷暖纸 × 官方碳黑昼夜双模式主题、极简指标栏与深度汉化全栈增强版 (v5.1.5-plus · 完整适配 Antigravity 2.37.0)
+# Antigravity 书卷暖纸 × 官方碳黑昼夜双模式主题、极简指标栏与深度汉化全栈增强版 (v5.1.5-plus · 完整适配 Antigravity 2.38.0)
 
 > 本仓库基于原版 **[chuanban-antigravity-theme-patch (v5.1.5)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)** 进行深度适配与功能增强，保留原版完整架构与内核（致谢原作者 Anarcadia），并新增多项工程增强与新版客户端全量适配特性。
 
-## 🆕 增强版新增特性（完整适配 Antigravity 2.33 ~ 2.37.0+）
+## 🆕 增强版新增特性（完整适配 Antigravity 2.33 ~ 2.38.0+）
 
 1. **极简无边框底部状态栏 + `512k / 1M` 动态压缩水位进度条 + 动态宽度折行**：
    - 输入框底部集成极简透明指标栏：`tok/s 流速 · TTFT 首字耗时 · Ctx 上下文水位 · [今日/本周/本月/今年/累积 ▾]`；
@@ -46,10 +46,10 @@
 
 > 以下为原版 `chuanban-antigravity-theme-patch` 完整说明文档：
 
-# 船板的 Antigravity 书卷暖纸 × 官方碳黑昼夜双模式主题、字体优化与深度汉化全栈补丁 (v5.1.5-plus · 完整适配 Antigravity 2.37.0)
+# 船板的 Antigravity 书卷暖纸 × 官方碳黑昼夜双模式主题、字体优化与深度汉化全栈补丁 (v5.1.5-plus · 完整适配 Antigravity 2.38.0)
 
 [![Version](https://img.shields.io/badge/version-5.1.5--plus-7A1F1A.svg)](https://github.com/MOBAI6/agy-theme)
-[![Antigravity](https://img.shields.io/badge/Antigravity-2.37.0%2B-D97757.svg)](https://github.com/MOBAI6/agy-theme)
+[![Antigravity](https://img.shields.io/badge/Antigravity-2.38.0%2B-D97757.svg)](https://github.com/MOBAI6/agy-theme)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0%20(22.13%2B%20Full)-339933.svg)](https://nodejs.org/)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](https://github.com/MOBAI6/agy-theme)
 
