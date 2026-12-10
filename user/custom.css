@@ -181,31 +181,21 @@
   background-color: #f87171;
 }
 
-/* 上下文圆环进度（conic-free SVG 环，右侧独立定位，不影响胶囊宽度测量） */
+/* 上下文圆环进度：内联嵌入文字流，紧贴 Ctx 百分比右侧，与文字基线对齐 */
 #ag-ctx-progress-ring {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
   flex: 0 0 auto;
-  margin-left: 5px;
-  margin-right: 2px;
+  margin-left: 4px;
+  vertical-align: -1.5px;
   color: rgba(120, 113, 108, 0.28);
   pointer-events: none;
 }
 
 #ag-ctx-progress-ring #ag-ctx-ring-svg {
   display: inline-flex;
-  width: 14px;
-  height: 14px;
-}
-
-#ag-ctx-progress-ring #ag-ctx-ring-pct {
-  display: none;
-  font-size: 9px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
-  color: inherit;
+  width: 11px;
+  height: 11px;
 }
 
 #ag-ctx-progress-ring[data-level="crit"] {
@@ -219,15 +209,6 @@
 
 :is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) #ag-ctx-progress-ring[data-level="crit"] {
   color: rgba(248, 113, 113, 0.4);
-}
-
-/* 底行模式：环体带百分比文字，与胶囊文字基线对齐 */
-#ag-live-metrics-pill[data-ag-row-mode="bottom"] #ag-ctx-progress-ring #ag-ctx-ring-pct {
-  display: inline;
-}
-
-#ag-live-metrics-pill[data-ag-row-mode="bottom"] #ag-ctx-progress-ring {
-  margin-left: 6px;
 }
 
 /* 底行模式：环体带百分比文字，与胶囊文字基线对齐 */

@@ -68,20 +68,27 @@
     const pill = document.getElementById('ag-live-metrics-pill');
     if (!pill) return;
 
-    // 圆环展示：独立定位在胶囊右侧（不在文字流内，避免影响胶囊宽度测量）
+    // 圆环内联嵌入文字流，紧贴 "Ctx xxk/xxxk (xx%)" 百分比右侧（避免行尾，不受 quota 徽章影响）
+    const textEl = document.getElementById('ag-live-metrics-text');
+    if (!textEl) return;
+    const ctxSpan = Array.from(textEl.querySelectorAll(':scope > span')).find(
+      (el) => /^Ctx\s/.test(el.textContent || '')
+    );
+    if (!ctxSpan) return;
+
     let ring = document.getElementById('ag-ctx-progress-ring');
+    const anchorChanged = !ring || ring.previousElementSibling !== ctxSpan;
     if (!ring) {
-      ring = document.createElement('div');
+      ring = document.createElement('span');
       ring.id = 'ag-ctx-progress-ring';
-      ring.innerHTML =
-        '<div id="ag-ctx-ring-svg"></div>' +
-        '<span id="ag-ctx-ring-pct"></span>';
-      pill.appendChild(ring);
+      ring.innerHTML = '<span id="ag-ctx-ring-svg"></span>';
+    }
+    if (anchorChanged) {
+      ctxSpan.insertAdjacentElement('afterend', ring);
     }
 
     const svgBox = ring.querySelector('#ag-ctx-ring-svg');
-    const pctEl = ring.querySelector('#ag-ctx-ring-pct');
-    if (!svgBox || !pctEl) return;
+    if (!svgBox) return;
 
     const widthPct = Math.min(100, Math.max(0, pct || 0));
     const level = widthPct >= 90 ? 'crit' : widthPct >= 75 ? 'warn' : widthPct >= 55 ? 'mid' : 'ok';
@@ -91,9 +98,8 @@
       level === 'warn' ? 'var(--ag-ring-warn, #d97706)' :
       level === 'mid' ? 'var(--ag-ring-mid, #0e7490)' :
       'var(--ag-ring-ok, #4f7a5a)';
-    const deg = (clamped / 100) * 360;
     const svg =
-      '<svg viewBox="0 0 36 36" width="14" height="14" shape-rendering="geometricPrecision">' +
+      '<svg viewBox="0 0 36 36" width="11" height="11" shape-rendering="geometricPrecision">' +
       '<circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-opacity="0.16" stroke-width="4"/>' +
       '<circle cx="18" cy="18" r="15.5" fill="none" stroke="' + color + '" stroke-width="4" stroke-linecap="round" ' +
       'stroke-dasharray="' + ((clamped / 100) * 97.39).toFixed(2) + ' 97.39" transform="rotate(-90 18 18)" ' +
@@ -104,8 +110,6 @@
       svgBox.__ag_ring_sig = svg;
       svgBox.innerHTML = svg;
     }
-    const pctText = String(Math.round(widthPct));
-    if (pctEl.textContent !== pctText) pctEl.textContent = pctText;
     if (ring.getAttribute('data-level') !== level) ring.setAttribute('data-level', level);
   }
 
