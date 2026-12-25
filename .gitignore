@@ -9,3 +9,5 @@ core.prev/
 .mimosa/
 .env
 *.local.json
+*.local.js
+*.local.css

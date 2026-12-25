@@ -16,7 +16,12 @@
     "codeCollapse": true,
     "codeCollapseLines": 25,
     "codeCollapseHeight": 380,
-    "exportMarkdown": true
+    "exportMarkdown": true,
+    "ringQuickActions": true,
+    "outlineNav": true,
+    "settingsDrawer": true,
+    "profileBadge": true,
+    "accountsMonitor": false
   },
   "themeVars": {}
 }

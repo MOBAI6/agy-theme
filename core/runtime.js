@@ -8,7 +8,7 @@
   if (window.top !== window) return;
   if (!boot || typeof boot !== 'object') return;
 
-  const PATCH_VERSION = boot.version || '20261112-v5.1.5';
+  const PATCH_VERSION = boot.version || '20261225-v5.2.0';
   const ENABLED = boot.enabled !== false;
   const CSS_TEXT = boot.cssText || '';
   const CUSTOM_CSS_TEXT = boot.customCss || '';
@@ -1815,6 +1815,7 @@
   window.__AG_PATCH_CTX__ = {
     version: PATCH_VERSION,
     preset: DEFAULT_PRESET,
+    profileChannel: window.__ag_profile_channel || (boot.config && boot.config.channel) || 'stable',
     config: boot.config || {},
     modules: MODULES,
     features: MODULES,
@@ -1825,6 +1826,15 @@
     },
     syncPreset: syncChuanbanPreset,
     ensureMetricsPill,
+    saveConfig(patch) {
+      try {
+        if (typeof window.__agSaveConfig === 'function') {
+          window.__agSaveConfig(JSON.stringify(patch || {}));
+          return true;
+        }
+      } catch {}
+      return false;
+    },
     onCleanup(fn) {
       if (typeof fn === 'function') {
         window.__ag_cleanup_fns.push(fn);

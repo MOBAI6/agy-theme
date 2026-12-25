@@ -1,16 +1,16 @@
 ---
 name: chuanban-antigravity-theme-patch
-description: 船板的 Antigravity 2.0 主题、字体与深度汉化全栈成品补丁包（v5.1.5 模块化架构 · 完整适配 Antigravity 2.31.1 双端全量演进 + 昼夜双模式独立解耦 + 1094条零大小写冲突词典与 DICT_CI 兜底 + SQLite O(1) 增量遥测与 WeakMap 热路径隔离缓存）。采用「core/ 只读黄金内核 + user/ 永不覆盖改装层 + install.mjs 一键生命周期 CLI」，支持对方 Agent 零代码生成一键部署、2.5 秒热重载二次定制与 --safe-mode 沙箱排障。当用户提到“安装船板 Antigravity 主题”、“升级/修复 Antigravity 汉化与字体”、“定制 Antigravity 界面样式或汉化词条”时触发。
+description: 船板的 Antigravity 2.0 主题、字体与多语言全栈成品补丁包（v5.2.0 模块化架构 · 完整适配 Antigravity 2.43.1 官方多语言 + 昼夜双模式独立解耦 + Ctx 圆环快捷菜单/提问目录/微调面板/导出增强/窗口色标五大新功能 + SQLite O(1) 增量遥测与 WeakMap 热路径隔离缓存）。采用「core/ 只读黄金内核 + user/ 永不覆盖改装层（modules 模块化热加载）+ install.mjs 一键生命周期 CLI」，支持对方 Agent 零代码生成一键部署、2.5 秒热重载二次定制与 --safe-mode 沙箱排障。当用户提到“安装船板 Antigravity 主题”、“升级/修复 Antigravity 主题与字体”、“定制 Antigravity 界面样式或汉化词条”时触发。
 ---
 
-# 船板的 Antigravity 主题、字体与深度汉化全栈成品补丁（v5.1.5 · 昼夜双模式解耦 & Antigravity 2.31.1 双端全量适配）
+# 船板的 Antigravity 主题、字体与多语言全栈成品补丁（v5.2.0 · 昼夜双模式解耦 & Antigravity 2.43.1 全量适配）
 
 > **前置概括（致用户与执行端 AI Agent）**：
 > - **设计目的**：以纯运行时 CDP 非侵入式注入，为 Google Antigravity 提供**白天/黑夜双模式物理隔离**：
 >   - **白天模式（`body:not(.dark)`）**：提供三套 Anthropic 暖纸护眼配色预设（默认高对比暖白）与输入框「古朴暗红蜡封」三态交互；
 >   - **黑夜模式（`body.dark`）**：当点击客户端「深色 / Dark」按钮（或跟随系统深色）切换时，**100% 保持四层字体排版与 UI 几何形状（`1.5px` 三态边框厚度、单圈搜索聚焦、指标胶囊布局）不变**，同时 `0ms` 还原 Antigravity `2.30.0 ~ 2.31.1` 原版无补丁时的官方 `onyx` Default Dark 碳黑配色方案（`#070708` 主背景 / `#111114` 侧栏 / `#15151A` 悬浮输入卡 / `#2F71E3` 官方品牌蓝），自动关闭深色下发乌的黑色润墨阴影并专项提升深色文字对比度与边界可见性；
 >   - **全局共享能力**：四层中西文精密排版（`Anthropic` 官方字体族 + `Sarasa` 更纱黑体超集，完美适配 `2.31.1` `[data-markdown-root]`、`data-agy-font` 与 Lexical 输入框）、1,094 条全界面无死角汉化（内置 `DICT_CI` 首字母大写不敏感兜底，完整覆盖 `2.31.1` Fork / Best of N / Worktree / 定时任务 / 快捷键编辑器 / 权限模式与努力程度动态无障碍标签 / 模型用量明细与右侧边栏启动面板）及基于 SQLite `O(1)` 增量游标的同行实时会话指标胶囊（`tok/s · TTFT · Ctx 256k 水位 · Out`）。
-> - **v5.1.5 核心执行铁律**：
+> - **v5.2.0 核心执行铁律**：
 >   1. **Agent 一键部署，内核已预封装无需构建**：全部样式、词典、DOM 引擎与守护进程已封装在 `core/` 只读黄金内核中，**严禁 Agent 从头手写或重生成守护代码**，直接运行 `node install.mjs` 即可 3 秒完成部署；
 >   2. **个性化修改永远只在 `user/` 改装层进行（2.5 秒可逆热重载）**：`user/` 目录在升级时 100% 永不覆盖，保存后 2.5 秒自动热更新生效。
 
@@ -20,7 +20,7 @@ description: 船板的 Antigravity 2.0 主题、字体与深度汉化全栈成�
 
 1. **Google Drive 完全资源包（全项目成品包 + 全套商业/开源字体库）**
    - 链接：<https://drive.google.com/drive/folders/1NX92SgVUqtSjWg6bt6sIJXy-cn7J_boC>
-   - 包含：**v5.1.5 完整项目成品包 + 全套必备字体包（Anthropic 官方字体族 `Anthropic Sans` / `Anthropic Serif` / `Anthropic Mono` + 更纱黑体 `Sarasa-SuperTTC.ttc` 超集）**。
+   - 包含：**v5.2.0 完整项目成品包 + 全套必备字体包（Anthropic 官方字体族 `Anthropic Sans` / `Anthropic Serif` / `Anthropic Mono` + 更纱黑体 `Sarasa-SuperTTC.ttc` 超集）**。
 2. **GitHub 增强版代码库（成品补丁仓库与 `SKILL.md` 本体）**
    - 仓库：<https://github.com/MOBAI6/agy-theme>
    - 包含：全部 `core/` 内核、`user/` 增强改装模板（含可配置 `customFeatures`）、macOS CDP 跳板脚本 `scripts/setup-macos-cdp-launcher.sh`、`install.mjs` CLI 与本 `SKILL.md`（字体文件请从上方 Google Drive 链接下载；上游原作者仓库：<https://github.com/Anarcadia/chuanban-antigravity-theme-patch>）。
@@ -51,16 +51,19 @@ chuanban-antigravity-theme-patch/
 ├── SKILL.md                    # 面向 AI Agent 的极简部署与二次改装指南（本文件）
 ├── README.md                   # 面向用户的项目说明与快速上手指南
 ├── core/                       # 【只读黄金内核】随版本升级整包原子替换，对方 Agent 严禁直接修改
-│   ├── manifest.json           # 版本号（5.1.5）、三端地址与 core/* 文件 SHA-256 校验清单
+│   ├── manifest.json           # 版本号（5.2.0）、三端地址与 core/* 文件 SHA-256 校验清单
 │   ├── daemon.mjs              # Node CDP 守护进程（SQLite O(1) 增量遥测、2.5s 热重载感知、PID 精确鉴权、Stable+Insiders 同进程双守护）
 │   ├── runtime.js              # 浏览器端注入引擎（昼夜模式双向联动、DICT_CI 兜底索引、WeakMap O(1) 隔离缓存、早期 head 注入自愈、ctx.onCleanup）
 │   ├── theme.css               # 四段式 CSS 样式表（Part I 共享排版与几何 / Part II 白天暖纸 / Part III 独立黑夜 / Part IV 指标胶囊）
 │   └── i18n.json               # 1,094 条严格零大小写冲突标准 JSON 基准词典（兼容 PowerShell ConvertFrom-Json，挂载至 Object.create(null)）
 └── user/                       # 【用户改装层】升级时 100% 永不覆盖，守护进程每 2.5s 自动检测 mtimeMs 热重载注入！
-    ├── config.json             # 开关配置（enabled / channel / preset / contextLimit / modules / themeVars）
-    ├── custom.css              # 用户/对方 Agent 自定义追加 CSS（独立挂载于 #antigravity-user-custom-style）
+    ├── config.json             # 开关配置（enabled / channel / preset / contextLimit / modules / customFeatures / themeVars）
+    ├── custom.css              # 共享 CSS 入口（独立挂载于 #antigravity-user-custom-style）
+    ├── modules/                # JS 功能模块目录（按文件名序自动拼接加载；新增 .js 文件即自动启用）
+    ├── custom.local.js         # 私有扩展入口（已 gitignore，升级永不覆盖）
+    ├── custom.local.css        # 私有扩展样式（已 gitignore）
     ├── i18n.override.json      # 用户自定义词条覆盖或新增（支持扁平键值对或 "exact": { ... }，优先级高于 core/i18n.json）
-    └── custom.js               # 开放的前端自定义 JS 钩子（支持 ctx.onCleanup(fn) 热重载自动清理）
+    └── custom.js               # 模块共享 API 与功能开关定义（ctx.saveConfig / onCleanup 等钩子）
 ```
 
 ---
@@ -94,7 +97,7 @@ node install.mjs install --channel stable
 ```bash
 node install.mjs verify
 ```
-当终端输出 `"ok": true` 且显示 `"version": "20261112-v5.1.5-..."`、`"bodyReady": true`、`"themeStyle": true`、`"themeMode": "light" | "dark"` 时，即代表昼夜双模式主题、字体、汉化与指标胶囊已 100% 注入成功。
+当终端输出 `"ok": true` 且显示 `"version": "20261225-v5.2.0-..."`、`"bodyReady": true`、`"themeStyle": true`、`"themeMode": "light" | "dark"` 时，即代表昼夜双模式主题、字体与指标胶囊已 100% 注入成功（`dictCount: 0` 表示插件汉化已按默认停用，界面翻译交给官方语言设置）。
 
 ---
 
@@ -135,9 +138,11 @@ node install.mjs verify
 ### 3. 覆盖或新增汉化词条（编辑 `user/i18n.override.json`）
 支持直接写入扁平键值对 `"英文原词": "自定义中文"`（或包裹在 `"exact": { ... }` 对象中）。由于运行时内置 `WeakMap` 原始英文文本追踪，**无论新增、修改还是删除覆盖词条，保存后 2.5 秒内页面上已渲染的文字都会实时热更新或还原**！
 
-### 4. 编写前端自定义 JS 扩展（编辑 `user/custom.js`）
+### 4. 编写前端自定义 JS 扩展（编辑 `user/custom.js` 或 `user/modules/*.js`）
 脚本在独立 `try/catch` 沙箱中执行，可直接访问入参 `ctx`（或同义入参 `boot`）：
-- `ctx.version`、`ctx.preset`、`ctx.config`、`ctx.modules`、`ctx.themeVars`、`ctx.dict`、`ctx.metrics`、`ctx.syncPreset()`、`ctx.ensureMetricsPill(true)`、`ctx.onCleanup(fn)`（注册清理回调，在下一轮热重载或卸载前自动执行）。
+- `ctx.version`、`ctx.preset`、`ctx.profileChannel`（当前窗口 profile 通道）、`ctx.config`、`ctx.modules`、`ctx.themeVars`、`ctx.dict`、`ctx.metrics`、`ctx.syncPreset()`、`ctx.ensureMetricsPill(true)`、`ctx.saveConfig(patch)`（白名单写回 user/config.json 并实时热生效）、`ctx.onCleanup(fn)`（注册清理回调，在下一轮热重载或卸载前自动执行）。
+- `user/modules/*.js` 按文件名序自动拼接加载，每个模块通过 `window.__AG_MOD_API__` 共享 API；新增 `.js` 文件即自动启用，无需注册。
+- 私有扩展（不入 Git）放 `user/custom.local.js` / `user/custom.local.css`，同样自动拼接且升级永不覆盖。
 
 ### 5. 故障隔离、一键回滚与彻底卸载（Safe Mode / Rollback / Uninstall）
 ```bash

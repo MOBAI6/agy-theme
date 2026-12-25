@@ -173,7 +173,7 @@ function resolveActiveChannelEndpoints(channelMode = 'auto', userCfg = {}) {
 // ============================================================================
 // 2. 动态构建注入载荷（支持 core/ + user/ 实时合并与热更新签名）
 // ============================================================================
-const BASE_VERSION = '20261112-v5.1.5';
+const BASE_VERSION = '20261225-v5.2.0';
 let cachedBundleSig = '';
 let cachedInjectScript = '';
 let cachedPatchVersion = '';
@@ -218,6 +218,37 @@ function normalizeOverrideDict(rawObj) {
   return clean;
 }
 
+function listSortedUserModuleFiles(subdir, ext) {
+  const dir = path.join(USER_DIR, subdir);
+  if (!fs.existsSync(dir)) return [];
+  try {
+    return fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter((ent) => ent.isFile() && ent.name.endsWith(ext) && !ent.name.includes('.local.'))
+      .map((ent) => path.join(dir, ent.name))
+      .sort((a, b) => path.basename(a).localeCompare(path.basename(b)));
+  } catch {
+    return [];
+  }
+}
+
+function readUserLayers(entryFile, subdir, ext, localOverrideFile) {
+  const chunks = [];
+  const mainText = readTextSafe(path.join(USER_DIR, entryFile), '');
+  if (mainText && mainText.trim()) chunks.push(mainText);
+  const modFiles = listSortedUserModuleFiles(subdir, ext);
+  for (const fp of modFiles) {
+    const txt = readTextSafe(fp, '');
+    if (txt && txt.trim()) chunks.push(`\n/* --- module: ${path.basename(fp)} --- */\n` + txt);
+  }
+  const localPath = path.join(USER_DIR, localOverrideFile);
+  if (fs.existsSync(localPath)) {
+    const localTxt = readTextSafe(localPath, '');
+    if (localTxt && localTxt.trim()) chunks.push(`\n/* --- local: ${localOverrideFile} --- */\n` + localTxt);
+  }
+  return chunks.join('\n');
+}
+
 function rebuildBundleIfNeeded() {
   const coreFiles = [
     path.join(CORE_DIR, 'theme.css'),
@@ -229,8 +260,12 @@ function rebuildBundleIfNeeded() {
     : [
         path.join(USER_DIR, 'config.json'),
         path.join(USER_DIR, 'custom.css'),
+        path.join(USER_DIR, 'custom.local.css'),
         path.join(USER_DIR, 'i18n.override.json'),
-        path.join(USER_DIR, 'custom.js')
+        path.join(USER_DIR, 'custom.js'),
+        path.join(USER_DIR, 'custom.local.js'),
+        ...listSortedUserModuleFiles('modules', '.css'),
+        ...listSortedUserModuleFiles('modules', '.js')
       ];
 
   const sig = [...coreFiles, ...userFiles].map(getFileMtimeSig).join('|') + `|safe:${SAFE_MODE}|cli:${CLI_CHANNEL || ''}`;
@@ -304,14 +339,18 @@ function rebuildBundleIfNeeded() {
   };
 
   const baseCss = readTextSafe(path.join(CORE_DIR, 'theme.css'), '');
-  const customCss = !SAFE_MODE && modules.customCss ? readTextSafe(path.join(USER_DIR, 'custom.css'), '') : '';
+  const customCss = !SAFE_MODE && modules.customCss ? readUserLayers('custom.css', 'modules', '.css', 'custom.local.css') : '';
 
-  const baseDict = readJsonSafe(path.join(CORE_DIR, 'i18n.json'), {});
-  const rawOverrideDict = !SAFE_MODE ? readJsonSafe(path.join(USER_DIR, 'i18n.override.json'), {}) : {};
-  const overrideDict = normalizeOverrideDict(rawOverrideDict);
-  const mergedDict = Object.assign({}, baseDict, overrideDict);
+  // 仅在启用 i18n 模块时加载并注入词典，关闭时直传 {} 节省 ~68KB/窗口并让 dictCount 真实反映为 0
+  let mergedDict = {};
+  if (modules.i18n) {
+    const baseDict = readJsonSafe(path.join(CORE_DIR, 'i18n.json'), {});
+    const rawOverrideDict = !SAFE_MODE ? readJsonSafe(path.join(USER_DIR, 'i18n.override.json'), {}) : {};
+    const overrideDict = normalizeOverrideDict(rawOverrideDict);
+    mergedDict = Object.assign({}, baseDict, overrideDict);
+  }
 
-  const customJs = !SAFE_MODE && modules.customJs ? readTextSafe(path.join(USER_DIR, 'custom.js'), '') : '';
+  const customJs = !SAFE_MODE && modules.customJs ? readUserLayers('custom.js', 'modules', '.js', 'custom.local.js') : '';
   const runtimeTemplate = readTextSafe(path.join(CORE_DIR, 'runtime.js'), '');
 
   const hash = crypto
@@ -1251,6 +1290,91 @@ function isAllowedOrigin(urlStr) {
   return activeConfig.allowedOrigins.some((prefix) => urlStr.startsWith(prefix));
 }
 
+function applyConfigPatch(rawPayload) {
+  if (SAFE_MODE) return { ok: false, error: 'safeMode' };
+  let patch;
+  try {
+    patch = JSON.parse(String(rawPayload || '{}'));
+  } catch {
+    return { ok: false, error: 'invalid_json' };
+  }
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+    return { ok: false, error: 'invalid_patch' };
+  }
+
+  const cfgPath = path.join(USER_DIR, 'config.json');
+  const current = readJsonSafe(cfgPath, {});
+  const next = Object.assign({}, current);
+  next.modules = Object.assign({}, current.modules && typeof current.modules === 'object' ? current.modules : {});
+  next.customFeatures = Object.assign(
+    {},
+    current.customFeatures && typeof current.customFeatures === 'object' ? current.customFeatures : {}
+  );
+  next.themeVars = Object.assign({}, current.themeVars && typeof current.themeVars === 'object' ? current.themeVars : {});
+
+  const ALLOWED_PRESETS = new Set(['vintage-deep', 'high-contrast', 'claude-paper', 'warm-paper', 'clean-white', 'default']);
+  if (typeof patch.preset === 'string' && ALLOWED_PRESETS.has(patch.preset.trim())) {
+    next.preset = patch.preset.trim();
+  }
+  if (patch.contextLimit === 'auto') {
+    next.contextLimit = 'auto';
+  } else if (patch.contextLimit !== undefined) {
+    const lim = Number(patch.contextLimit);
+    if (Number.isFinite(lim) && lim >= 32000 && lim <= 4000000) {
+      next.contextLimit = Math.round(lim);
+    }
+  }
+  const ALLOWED_MODULES = ['i18n', 'metrics', 'composerWaxSeal', 'deadlockHealer', 'zoomShortcuts', 'customCss', 'customJs'];
+  if (patch.modules && typeof patch.modules === 'object') {
+    for (const k of ALLOWED_MODULES) {
+      if (typeof patch.modules[k] === 'boolean') next.modules[k] = patch.modules[k];
+    }
+  }
+  const ALLOWED_BOOL_CUSTOM = [
+    'turnFootprints',
+    'codeCollapse',
+    'exportMarkdown',
+    'ringQuickActions',
+    'outlineNav',
+    'settingsDrawer',
+    'profileBadge',
+    'accountsMonitor'
+  ];
+  if (patch.customFeatures && typeof patch.customFeatures === 'object') {
+    for (const k of ALLOWED_BOOL_CUSTOM) {
+      if (typeof patch.customFeatures[k] === 'boolean') next.customFeatures[k] = patch.customFeatures[k];
+    }
+    if (patch.customFeatures.codeCollapseLines !== undefined) {
+      const n = Number(patch.customFeatures.codeCollapseLines);
+      if (Number.isFinite(n) && n >= 5 && n <= 300) next.customFeatures.codeCollapseLines = Math.round(n);
+    }
+    if (patch.customFeatures.codeCollapseHeight !== undefined) {
+      const n = Number(patch.customFeatures.codeCollapseHeight);
+      if (Number.isFinite(n) && n >= 120 && n <= 2000) next.customFeatures.codeCollapseHeight = Math.round(n);
+    }
+  }
+  if (patch.themeVars && typeof patch.themeVars === 'object') {
+    for (const [k, v] of Object.entries(patch.themeVars)) {
+      if (!k.startsWith('--ag-')) continue;
+      if (v === null || v === '') {
+        delete next.themeVars[k];
+      } else if (typeof v === 'string' && v.length <= 64 && !/[;{}]/.test(v)) {
+        next.themeVars[k] = v.trim();
+      }
+    }
+  }
+
+  try {
+    fs.mkdirSync(USER_DIR, { recursive: true });
+    const tmpPath = `${cfgPath}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(next, null, 2) + '\n', 'utf8');
+    fs.renameSync(tmpPath, cfgPath);
+    return { ok: true, config: next };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : 'write_failed' };
+  }
+}
+
 function attachTarget(target, endpoint) {
   const wsUrl = target.webSocketDebuggerUrl;
   if (!wsUrl) return Promise.resolve(false);
@@ -1288,13 +1412,16 @@ function attachTarget(target, endpoint) {
           ws.send(JSON.stringify({ id, method, params }));
         });
 
+      const buildEndpointScript = () =>
+        `window.__ag_profile_channel = ${JSON.stringify(endpoint.channel || 'stable')};\n` + cachedInjectScript;
+
       const updateNewDocScript = async () => {
         if (evalScriptId) {
           await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: evalScriptId });
           evalScriptId = null;
         }
         if (activeConfig.enabled) {
-          const addRes = await send('Page.addScriptToEvaluateOnNewDocument', { source: cachedInjectScript });
+          const addRes = await send('Page.addScriptToEvaluateOnNewDocument', { source: buildEndpointScript() });
           if (addRes?.result?.identifier) {
             evalScriptId = addRes.result.identifier;
           }
@@ -1303,7 +1430,7 @@ function attachTarget(target, endpoint) {
 
       const inject = async () => {
         const res = await send('Runtime.evaluate', {
-          expression: cachedInjectScript,
+          expression: buildEndpointScript(),
           returnByValue: true
         });
         if (res?.error) {
@@ -1392,6 +1519,7 @@ function attachTarget(target, endpoint) {
         await send('Page.enable');
         await send('Runtime.enable');
         await send('Runtime.addBinding', { name: '__agRequestMetrics' });
+        await send('Runtime.addBinding', { name: '__agSaveConfig' });
         await updateNewDocScript();
         const ok = await inject();
         await syncMetricsForSession(true);
@@ -1416,6 +1544,20 @@ function attachTarget(target, endpoint) {
               lastPushedHash = '';
               syncMetricsForSession(true);
             }
+            return;
+          }
+          if (msg.method === 'Runtime.bindingCalled' && msg.params?.name === '__agSaveConfig') {
+            const saved = applyConfigPatch(msg.params.payload);
+            if (saved.ok) {
+              console.log(`[Daemon] Config updated from UI (${endpoint.channel})`);
+              sync().catch(() => {});
+            } else {
+              console.warn(`[Daemon] Config update rejected: ${saved.error}`);
+            }
+            send('Runtime.evaluate', {
+              expression: `window.__ag_on_config_saved && window.__ag_on_config_saved(${JSON.stringify(saved)})`,
+              returnByValue: false
+            }).catch(() => {});
             return;
           }
           if (!initialAttachDone) return;

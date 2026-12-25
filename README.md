@@ -1,8 +1,8 @@
-# Antigravity 书卷暖纸 × 官方碳黑昼夜双模式主题、极简指标栏与深度汉化全栈增强版 (v5.1.5-plus · 完整适配 Antigravity 2.38.0)
+# Antigravity 书卷暖纸 × 官方碳黑昼夜双模式主题、极简指标栏与多语言全栈增强版 (v5.2.0 · 完整适配 Antigravity 2.43.1)
 
 > 本仓库基于原版 **[chuanban-antigravity-theme-patch (v5.1.5)](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)** 进行深度适配与功能增强，保留原版完整架构与内核（致谢原作者 Anarcadia），并新增多项工程增强与新版客户端全量适配特性。
 
-## 🆕 增强版新增特性（完整适配 Antigravity 2.33 ~ 2.38.0+）
+## 🆕 增强版新增特性（完整适配 Antigravity 2.33 ~ 2.43.1+）
 
 1. **极简无边框底部状态栏 + `512k / 1M` 上下文水位 SVG 圆环 + 动态宽度折行**：
    - 输入框底部集成极简透明指标栏：`tok/s 流速 · TTFT 首字耗时 · Ctx 上下文水位 · [今日/本周/本月/今年/累积 ▾]`；
@@ -49,8 +49,8 @@
 
 # 船板的 Antigravity 书卷暖纸 × 官方碳黑昼夜双模式主题、字体优化与深度汉化全栈补丁 (v5.1.5-plus · 完整适配 Antigravity 2.38.0)
 
-[![Version](https://img.shields.io/badge/version-5.1.5--plus-7A1F1A.svg)](https://github.com/MOBAI6/agy-theme)
-[![Antigravity](https://img.shields.io/badge/Antigravity-2.38.0%2B-D97757.svg)](https://github.com/MOBAI6/agy-theme)
+[![Version](https://img.shields.io/badge/version-5.2.0-7A1F1A.svg)](https://github.com/MOBAI6/agy-theme)
+[![Antigravity](https://img.shields.io/badge/Antigravity-2.43.1%2B-D97757.svg)](https://github.com/MOBAI6/agy-theme)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0%20(22.13%2B%20Full)-339933.svg)](https://nodejs.org/)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey.svg)](https://github.com/MOBAI6/agy-theme)
 
@@ -69,7 +69,7 @@
 
 ---
 
-## ✨ 补丁简介：核心定位与五大亮点（v5.1.5-plus）
+## ✨ 补丁简介：核心定位与五大亮点（v5.2.0）
 
 ### 1. 设计目的
 Google Antigravity 原生浅色界面偏冷刺眼、全局仅使用单一无衬线字体，长时间高强度阅读与编码容易视觉疲劳。本补丁以**纯运行时非侵入注入**的方式，将 Antigravity 重塑为兼具 **Anthropic 暖纸学术质感、官方原版高可读深色模式、四层中西文精密排版、全界面母语级汉化与实时模型遥测** 的主力工作台：
@@ -99,7 +99,7 @@ Google Antigravity 原生浅色界面偏冷刺眼、全局仅使用单一无衬�
 > **💬 复制发给 Agent（新用户一键安装）**：  
 > 请帮我克隆 `https://github.com/MOBAI6/agy-theme.git`（或读取我已下载解压的补丁目录），严格按照仓库内的 `SKILL.md` 依次执行 `node install.mjs doctor`（Windows 下若未装字体请先用 `node install.mjs install-fonts` 注册字体）、`node install.mjs install`（macOS 如未开启调试端口可运行 `bash scripts/setup-macos-cdp-launcher.sh`）和 `node install.mjs verify`，帮我一键部署好 Antigravity 增强主题补丁并验证实机生效。
 
-### 二、老版本用户无缝升级至 v5.1.5-plus
+### 二、老版本用户无缝升级至 v5.2.0
 `node install.mjs install` 会自动备份旧内核、接管旧版常驻服务，并无损保留你在 `~/.gemini/antigravity/theme-patch/user/` 中的个人配置：
 
 > **💬 复制发给 Agent（老用户无缝升级）**：  
@@ -117,8 +117,13 @@ Google Antigravity 原生浅色界面偏冷刺眼、全局仅使用单一无衬�
 
 ## 🕒 版本演进简史
 
-- **2026-12-25（Antigravity `2.43.1` 官方多语言适配）**：
-  官方已在 设置 → Appearance → Language 内置 30 种界面语言（简体中文 / 繁體中文 / English 等，`agy.locale` 偏好持久化 + 跟随系统自动提示 Butter Bar）。为避免与官方翻译双重替换导致文本打架，本补丁 `modules.i18n` 默认停用（主题样式 / 指标胶囊 / Ctx 圆环 / Turn 微足迹 / 代码折叠 / 导出 MD 等全部功能不受影响）；1,094 条词典完整保留，旧版客户端用户改回 `true` 即可继续使用。另：上下文水位进度条升级为内联 SVG 圆环展示（紧贴 `Ctx` 百分比右侧）。
+- **2026-12-25（v5.2.0 · Antigravity `2.43.1` 官方多语言适配 + 五大新功能 + 工程化拆分）**：
+  1. **官方多语言适配**：官方已在 设置 → Appearance → Language 内置 30 种界面语言（简体中文 / 繁體中文等，`agy.locale` 持久化）。为避免与官方翻译双重替换冲突，本补丁 `modules.i18n` **默认停用且关闭时不再向每个窗口注入 67.8KB 词典**（词典资产保留，旧版用户改回 `true` 即可）；
+  2. **五大新功能**：① **Ctx 圆环点击快捷菜单**（≥75% 琥珀 / ≥90% 红色时一键复制 `/compact` 或交接摘要指令）② **长对话提问目录导航**（聊天区右侧极简圆点刻度，悬停预览该轮提问，点击平滑定位 + 高亮闪烁）③ **主题微调快捷面板**（标题栏齿轮按钮，免改 JSON 直接切换配色预设 / Ctx 阈值 / 正文字号 / 全部功能开关，白名单校验写回 `user/config.json` 并实时热生效）④ **导出 Markdown 增强**（主按钮复制全文 / ▾ 菜单选全文·仅 AI·仅代码块 × 复制·下载，可选附带标题/模型/时间元信息头）⑤ **多账号窗口色标**（主号暖红 / acc2 蓝 / acc3 绿 / acc4 琥珀 / acc5 紫，一眼分清当前窗口账号）；
+  3. **工程化拆分**：`user/custom.js` 单文件拆分为 `custom.js`（共享入口）+ `user/modules/*.js` 9 个独立模块（按文件名序自动拼接），另支持 `custom.local.js` / `custom.local.css` 私有扩展（已加入 `.gitignore`）；
+  4. **私有监控服务隔离**：多账号监控面板（轮询 `127.0.0.1:39200`）默认关闭（`customFeatures.accountsMonitor: false`），开源用户零误报轮询；启用者保留邮箱脱敏显隐切换；
+  5. **doctor 守护健康自检**：新增 `daemonHealth` 诊断段（launchd 状态 / 连环崩溃计数 / dyld 动态库断链识别），`brew upgrade` 断链类故障可一句话定位；
+  6. **清理死代码与口径统一**：移除旧版 `#ag-top-hud-*` 与 `#ag-ctx-progress-track/fill` 残留 CSS；上下文默认口径统一为 `256000`；文档版本对齐 `2.43.1`。
 - **2026-11-12（v5.1.5 现行版 · Antigravity `2.31.1` 双端漂移合流、1,094 条零大小写冲突词典与 `DICT_CI` 兜底引擎）**：
   联合 macOS 与 Windows 双端 `2.31.1` 实机审计完成无损合流：`core/runtime.js` 新增首字母大写不敏感兜底索引 `DICT_CI`（自动兼容 `Toggle Sidebar` / `Toggle sidebar`、`Archive Conversation` / `Archive conversation` 等大小写漂移且零误伤小写标识符），补齐 `No more older messages, showing X of Y` 与 `Go to turn X of Y` 动态无障碍翻译；`core/i18n.json` 扩充至 **1,094 条严格零大小写冲突词条**（原生兼容 Windows PowerShell 5.1 `ConvertFrom-Json`，全覆盖 `2.31.1` Fork / Best of N / 定时任务 / 快捷键编辑器 / 沙箱与浏览器权限 / 插件主题外观 / 命令面板标签并统一「置顶」用语）；`core/theme.css` 兼容 `2.31.1` 布尔空属性 `[data-active=""]`；`install.mjs` 屏蔽 Node 22 `node:sqlite` `ExperimentalWarning` 保持 CLI JSON 输出绝对纯净。
 - **2026-11-11（v5.1.4 · 实时指标胶囊运行态同行稳定化与 `flex-col` 越界根治）**：

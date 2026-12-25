@@ -88,7 +88,7 @@ function buildManifest(baseDir = __dirname) {
   }
   const manifest = {
     name: 'chuanban-antigravity-theme-patch',
-    version: '5.1.5',
+    version: '5.2.0',
     minNodeVersion: '22.0.0',
     fullMetricsNodeVersion: '22.13.0',
     distribution: {
@@ -132,7 +132,7 @@ function buildDistZip(baseDir = __dirname) {
     const r = spawnSync('powershell', psArgs, { cwd: baseDir, stdio: 'inherit', windowsHide: true });
     if (r.status !== 0) throw new Error('Compress-Archive failed');
   } else {
-    const r = spawnSync('zip', ['-r', '-q', zipPath, ...includeItems, '-x', '*.DS_Store'], {
+    const r = spawnSync('zip', ['-r', '-q', zipPath, ...includeItems, '-x', '*.DS_Store', '-x', '*.local.*'], {
       cwd: baseDir,
       stdio: 'inherit'
     });
@@ -574,15 +574,67 @@ async function inspectLiveWindow(portFileOrEnv, fallbackPort = 9222) {
 // ============================================================================
 // 3. 子命令实现：doctor / install / verify / rollback / uninstall
 // ============================================================================
+function checkDaemonHealth(targetDir) {
+  const health = { running: false, pid: null, state: 'unknown', crashes: 0, lastExitReason: null, dyldBroken: false, hint: null };
+  if (process.platform === 'darwin') {
+    try {
+      const uid = typeof process.getuid === 'function' ? process.getuid() : '';
+      const res = spawnSync('launchctl', ['print', `gui/${uid}/com.antigravity.theme`], {
+        encoding: 'utf8',
+        timeout: 2000
+      });
+      const out = String(res.stdout || '');
+      const stateMatch = out.match(/^\s*state = (.+)$/m);
+      const pidMatch = out.match(/^\s*pid = (\d+)$/m);
+      const crashMatch = out.match(/^\s*successive crashes = (\d+)$/m);
+      const exitMatch = out.match(/^\s*last exit reason = (.+)$/m);
+      if (stateMatch) health.state = stateMatch[1].trim();
+      if (pidMatch) health.pid = Number(pidMatch[1]);
+      if (crashMatch) health.crashes = Number(crashMatch[1]);
+      if (exitMatch) health.lastExitReason = exitMatch[1].trim();
+      health.running = health.state === 'running' && Boolean(health.pid);
+    } catch {}
+    const errLog = '/tmp/antigravity-font-daemon.err';
+    if (fs.existsSync(errLog) && (!health.running || health.crashes >= 3)) {
+      try {
+        const content = fs.readFileSync(errLog, 'utf8');
+        const tail = content.slice(-2048);
+        if (/Library not loaded|OS_REASON_DYLD|dyld\[\d+\]:/i.test(tail)) {
+          health.dyldBroken = true;
+          health.hint = 'Detected node dynamic library error (dyld) in /tmp/antigravity-font-daemon.err — likely after brew upgrade. Check `otool -L` or run `brew reinstall node`.';
+        }
+      } catch {}
+    }
+    if (!health.hint && health.crashes >= 3) {
+      health.hint = `Theme daemon crashed ${health.crashes} times in a row (${health.lastExitReason || 'unknown'}). Inspect /tmp/antigravity-font-daemon.err.`;
+    }
+  } else {
+    const pidFile = path.join(targetDir, 'daemon.pid');
+    if (fs.existsSync(pidFile)) {
+      const pid = Number(fs.readFileSync(pidFile, 'utf8').trim());
+      if (pid > 0 && isConfirmedDaemonPid(pid)) {
+        health.running = true;
+        health.pid = pid;
+        health.state = 'running';
+      }
+    }
+    if (!health.running && !health.hint) {
+      health.hint = 'Theme daemon is not running. Run `node install.mjs install` to start it.';
+    }
+  }
+  return health;
+}
+
 async function runDoctor() {
   const channel = getArg('--channel', 'auto');
   const targetDir = path.resolve(getArg('--target-dir', resolveDefaultTargetDir()));
   const env = await detectEnvironment(channel);
   const integrity = verifyCoreIntegrity(targetDir);
   const live = await inspectLiveWindow(env);
+  const daemonHealth = checkDaemonHealth(targetDir);
 
   const report = {
-    ok: Boolean(env.nodeBasicOk && integrity.ok),
+    ok: Boolean(env.nodeBasicOk && integrity.ok && !daemonHealth.dyldBroken),
     node: {
       version: env.nodeVer,
       execPath: process.execPath,
@@ -600,6 +652,7 @@ async function runDoctor() {
       portFileExists: env.portFileExists,
       channels: env.channels
     },
+    daemonHealth,
     coreIntegrity: {
       targetDir,
       clean: integrity.ok,
