@@ -4,7 +4,7 @@
   "preset": "vintage-deep",
   "contextLimit": 256000,
   "modules": {
-    "i18n": true,
+    "i18n": false,
     "metrics": true,
     "composerWaxSeal": true,
     "deadlockHealer": true,
