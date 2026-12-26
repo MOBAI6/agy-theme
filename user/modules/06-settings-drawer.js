@@ -72,7 +72,6 @@
       '  <div class="ag-sd-sep"></div>',
       '  <div class="ag-sd-checks">',
       `    <label class="ag-pop-check"><input type="checkbox" data-mod="i18n" ${mods.i18n ? 'checked' : ''}/> 插件汉化（官方中文时建议关闭）</label>`,
-      `    <label class="ag-pop-check"><input type="checkbox" data-cf="ringQuickActions" ${currentVal(cf, 'ringQuickActions', true) ? 'checked' : ''}/> Ctx 圆环点击快捷菜单</label>`,
       `    <label class="ag-pop-check"><input type="checkbox" data-cf="turnFootprints" ${currentVal(cf, 'turnFootprints', true) ? 'checked' : ''}/> Turn 级微足迹</label>`,
       `    <label class="ag-pop-check"><input type="checkbox" data-cf="codeCollapse" ${currentVal(cf, 'codeCollapse', true) ? 'checked' : ''}/> 长代码块自动折叠</label>`,
       `    <label class="ag-pop-check"><input type="checkbox" data-cf="exportMarkdown" ${currentVal(cf, 'exportMarkdown', true) ? 'checked' : ''}/> 导出纯净 Markdown</label>`,

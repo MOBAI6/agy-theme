@@ -17,7 +17,7 @@
     "codeCollapseLines": 25,
     "codeCollapseHeight": 380,
     "exportMarkdown": true,
-    "ringQuickActions": true,
+    "ringQuickActions": false,
     "outlineNav": true,
     "settingsDrawer": true,
     "profileBadge": true,

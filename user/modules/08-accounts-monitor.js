@@ -18,6 +18,11 @@
   let visibilityTimer = null;
   let accountsPollTimer = null;
   let lastAccountsDataSig = '';
+  let onGlobalClickHandler = null;
+
+  function formatAccountName(acc) {
+    return acc.shortName || acc.id;
+  }
 
   function updateCardPosition() {
     const pill = document.getElementById('ag-top-accounts-pill');
@@ -168,7 +173,7 @@
       <div class="ag-account-box" id="ag-acc-box-${acc.id}">
         <div class="ag-acc-head">
           <div class="ag-acc-name-wrap">
-            <span class="ag-acc-name">${acc.name || acc.id}</span>
+            <span class="ag-acc-name">${formatAccountName(acc)}</span>
             <span class="ag-acc-role" data-raw-email="${acc.email || `待登录 (${acc.id})`}">${emailText}</span>
           </div>
           <span class="ag-acc-badge">就绪</span>
@@ -263,7 +268,7 @@
     gridEl.setAttribute('data-ag-ids', targetIds);
 
     dotsEl.innerHTML = accounts
-      .map(a => `<span class="ag-pill-dot" id="ag-dot-${a.id}" title="${a.name || a.id}"></span>`)
+      .map(a => `<span class="ag-pill-dot" id="ag-dot-${a.id}" title="${formatAccountName(a)}"></span>`)
       .join('');
     gridEl.innerHTML = accounts.map(a => buildAccountBoxHtml(a)).join('');
     bindModelSelectHandlers(gridEl);
@@ -308,9 +313,9 @@
         if (availAccounts.length === 0) {
           pillLabel.textContent = '⛔ 全账号<10% 已耗尽';
         } else if (agyAcc?.available === false) {
-          pillLabel.textContent = `⚠️ 主号<10% (可换${data.recommendedAccount || availAccounts[0].id})`;
+          pillLabel.textContent = `⚠️ agy<10% (可换${data.recommendedAccount || availAccounts[0].id})`;
         } else {
-          pillLabel.textContent = `${availAccounts.length} 账号就绪 (主号余 ${agyRem}%)${unauthCount > 0 ? ` · ${unauthCount}待登录` : ''}`;
+          pillLabel.textContent = `${availAccounts.length} 账号就绪 (agy余 ${agyRem}%)${unauthCount > 0 ? ` · ${unauthCount}待登录` : ''}`;
         }
       }
     }
@@ -324,7 +329,7 @@
       const isExhausted = !isUnauth && acc.available === false;
 
       const nameEl = box.querySelector('.ag-acc-name');
-      if (nameEl && acc.name) nameEl.textContent = acc.name;
+      if (nameEl) nameEl.textContent = formatAccountName(acc);
       const roleEl = box.querySelector('.ag-acc-role');
       if (roleEl && acc.email) {
         roleEl.setAttribute('data-raw-email', acc.email);
@@ -508,7 +513,7 @@
               </svg>
               <span class="ag-refresh-btn-text">刷新配额</span>
             </button>
-            <div class="ag-card-status-tag" id="ag-card-status-tag">手动刷新 · 无定时任务</div>
+            <div class="ag-card-status-tag" id="ag-card-status-tag">本地同步 · 手动拉取远端</div>
           </div>
         </div>
 
@@ -562,7 +567,10 @@
     });
 
     // 点击外部自动收起
-    const onGlobalClick = (e) => {
+    if (onGlobalClickHandler) {
+      document.removeEventListener('click', onGlobalClickHandler);
+    }
+    onGlobalClickHandler = (e) => {
       if (!card.contains(e.target) && !pill.contains(e.target)) {
         isCardPinnedByClick = false;
         isPillHovered = false;
@@ -570,7 +578,7 @@
         syncCardVisibility(true);
       }
     };
-    document.addEventListener('click', onGlobalClick);
+    document.addEventListener('click', onGlobalClickHandler);
 
     // 绑定邮箱显隐切换按钮
     const emailBtn = card.querySelector('#ag-email-toggle-btn');
@@ -654,6 +662,10 @@
     if (visibilityTimer) {
       clearTimeout(visibilityTimer);
       visibilityTimer = null;
+    }
+    if (onGlobalClickHandler) {
+      document.removeEventListener('click', onGlobalClickHandler);
+      onGlobalClickHandler = null;
     }
     const w = document.getElementById('ag-top-accounts-wrapper');
     if (w) w.remove();

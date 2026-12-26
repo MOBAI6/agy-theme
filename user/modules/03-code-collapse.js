@@ -126,7 +126,7 @@
           const codeEl = pre.querySelector('code') || pre;
           const text = codeEl.innerText || codeEl.textContent || '';
           try {
-            await copyToClipboard(text);
+            await API.copyToClipboard(text);
             copyBtn.textContent = '已复制 ✓';
             setTimeout(() => {
               if (copyBtn.isConnected) copyBtn.textContent = '复制';

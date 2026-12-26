@@ -1,6 +1,6 @@
 /**
  * module: 07-profile-badge.js
- * 多账号窗口色标区分：在标题栏右侧渲染极简小圆点与短标签（主号暖红 / acc2 蓝 / acc3 绿 / acc4 琥珀 / acc5 紫）
+ * 多账号窗口色标区分：在标题栏右侧渲染极简小圆点与短标签（agy 暖红 / agy2 蓝 / agy3 绿 / agy4 琥珀 / agy5 紫 / agy6 青）
  */
 ((ctx) => {
   const API = window.__AG_MOD_API__;
@@ -8,21 +8,23 @@
   const { ENABLE_PROFILE_BADGE } = API;
 
   const PROFILE_STYLES = {
-    stable: { label: '主号', color: '#c2410c' },
+    stable: { label: 'agy', color: '#c2410c' },
     insiders: { label: 'Insiders', color: '#7c3aed' },
-    'profile-acc2': { label: 'ACC2', color: '#2563eb' },
-    'profile-acc3': { label: 'ACC3', color: '#059669' },
-    'profile-acc4': { label: 'ACC4', color: '#d97706' },
-    'profile-acc5': { label: 'ACC5', color: '#7c3aed' }
+    'profile-acc2': { label: 'agy2', color: '#2563eb' },
+    'profile-acc3': { label: 'agy3', color: '#059669' },
+    'profile-acc4': { label: 'agy4', color: '#d97706' },
+    'profile-acc5': { label: 'agy5', color: '#7c3aed' },
+    'profile-acc6': { label: 'agy6', color: '#0891b2' }
   };
 
   function resolveMeta(channel) {
     if (PROFILE_STYLES[channel]) return PROFILE_STYLES[channel];
     if (typeof channel === 'string' && channel.startsWith('profile-')) {
-      const name = channel.slice(8).toUpperCase();
-      return { label: name, color: '#0891b2' };
+      const raw = channel.slice(8);
+      const m = raw.match(/^acc(\d+)$/i);
+      return { label: m ? `agy${m[1]}` : raw, color: '#0891b2' };
     }
-    return { label: 'MAIN', color: '#c2410c' };
+    return { label: 'agy', color: '#c2410c' };
   }
 
   function ensureProfileBadge() {
