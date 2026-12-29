@@ -361,7 +361,16 @@ function rebuildBundleIfNeeded() {
     .update(customCss)
     .update(JSON.stringify(mergedDict))
     .update(customJs)
-    .update(JSON.stringify({ preset, modules, customFeatures, themeVars, selectors: activeConfig.selectors }))
+    .update(
+      JSON.stringify({
+        preset,
+        contextLimit,
+        modules,
+        customFeatures,
+        themeVars,
+        selectors: activeConfig.selectors
+      })
+    )
     .digest('hex')
     .slice(0, 8);
 
@@ -1550,6 +1559,19 @@ function attachTarget(target, endpoint) {
             const saved = applyConfigPatch(msg.params.payload);
             if (saved.ok) {
               console.log(`[Daemon] Config updated from UI (${endpoint.channel})`);
+              // 将新配置广播到所有已连接窗口，保证多客户端设置面板/联动 UI 立即回显一致
+              for (const [, entry] of attachedTargets.entries()) {
+                try {
+                  entry.ws.send(JSON.stringify({
+                    id: 0,
+                    method: 'Runtime.evaluate',
+                    params: {
+                      expression: `window.__ag_last_effective_config = ${JSON.stringify(saved.config)}; window.__ag_on_config_broadcast && window.__ag_on_config_broadcast(window.__ag_last_effective_config)`,
+                      returnByValue: false
+                    }
+                  }));
+                } catch {}
+              }
               sync().catch(() => {});
             } else {
               console.warn(`[Daemon] Config update rejected: ${saved.error}`);

@@ -24,7 +24,9 @@
     let drawer = document.getElementById('ag-settings-drawer');
     if (drawer) return drawer;
 
-    const cfg = ctx.config || {};
+    // 以 daemon 最新缓存的配置为准（保存后 daemon 会热重建 activeConfig），
+    // 避免拿旧 ctx.config 快照渲染下拉框，造成“刚保存的值回显为旧值”的错位。
+    const cfg = window.__ag_last_effective_config || ctx.config || {};
     const mods = cfg.modules || {};
     const cf = cfg.customFeatures || {};
     const tv = cfg.themeVars || {};
@@ -103,6 +105,27 @@
       if (saveBtn) saveBtn.disabled = false;
     };
     window.__ag_on_config_saved = configSavedHandler;
+
+    // 任何窗口保存配置后，daemon 广播最新配置到所有窗口；本抽屉同步回显，保证多客户端设置一致
+    window.__ag_on_config_broadcast = (cfg) => {
+      if (!drawer || !drawer.classList.contains('ag-open')) return;
+      try {
+        const presetSel = drawer.querySelector('#ag-sd-preset');
+        const ctxSel = drawer.querySelector('#ag-sd-ctx-limit');
+        const fontSel = drawer.querySelector('#ag-sd-fontsize');
+        if (presetSel && cfg.preset) presetSel.value = cfg.preset;
+        if (ctxSel) ctxSel.value = cfg.contextLimit === 'auto' ? 'auto' : String(cfg.contextLimit || 256000);
+        if (fontSel) fontSel.value = (cfg.themeVars || {})['--ag-chat-font-size'] || '';
+        drawer.querySelectorAll('input[data-mod]').forEach((el) => {
+          el.checked = !!(cfg.modules || {})[el.getAttribute('data-mod')];
+        });
+        drawer.querySelectorAll('input[data-cf]').forEach((el) => {
+          const key = el.getAttribute('data-cf');
+          const val = (cfg.customFeatures || {})[key];
+          el.checked = val !== undefined ? val : el.defaultChecked;
+        });
+      } catch {}
+    };
 
     saveBtn.addEventListener('click', () => {
       const preset = drawer.querySelector('#ag-sd-preset').value;
