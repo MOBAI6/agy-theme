@@ -793,21 +793,141 @@
   color: #94a3b8;
 }
 
-/* 多账号卡片网格 (最多3列自适应折行) */
+/* 多账号列表 (一行一个账号) */
 .ag-accounts-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .ag-account-box {
-  display: flex;
-  flex-direction: column;
   padding: 10px 11px;
   border-radius: 9px;
   border: 1px solid #e2e8f0;
   background: #f8fafc;
   transition: all 0.15s ease;
+}
+
+/* 列表行布局：一行一个账号 */
+.ag-account-box.ag-account-row {
+  display: grid;
+  grid-template-columns: 10px minmax(52px, auto) minmax(96px, 1.2fr) minmax(170px, 1.6fr) minmax(170px, 1.6fr) 72px 72px 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+}
+
+.ag-account-row .ag-status-indicator {
+  width: 7px;
+  height: 7px;
+}
+
+.ag-row-name {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) .ag-row-name {
+  color: #f8fafc;
+}
+
+.ag-row-email {
+  font-size: 10px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) .ag-row-email {
+  color: #94a3b8;
+}
+
+.ag-row-quota {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ag-rq-label {
+  flex-shrink: 0;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) .ag-rq-label {
+  color: #94a3b8;
+}
+
+.ag-rq-track {
+  flex: 1 1 44px;
+  min-width: 36px;
+  max-width: 96px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.18);
+  overflow: hidden;
+}
+
+.ag-rq-val {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #334155;
+  min-width: 38px;
+  text-align: right;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) .ag-rq-val {
+  color: #cbd5e1;
+}
+
+.ag-rq-sub {
+  flex-shrink: 0;
+  font-size: 9.5px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  white-space: nowrap;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) .ag-rq-sub {
+  color: #8a8f98;
+}
+
+.ag-row-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ag-row-stat .ag-stat-total-val,
+.ag-row-stat .ag-stat-today-val {
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) .ag-row-stat .ag-stat-total-val,
+:is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) .ag-row-stat .ag-stat-today-val {
+  color: #f1f5f9;
+}
+
+.ag-account-row .ag-acc-badge {
+  justify-self: end;
+}
+
+.ag-account-row .ag-acc-task-desc {
+  display: none;
 }
 
 :is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) .ag-account-box {
@@ -847,7 +967,7 @@
   background: rgba(245, 158, 11, 0.06);
 }
 
-/* 账号头部 */
+/* 账号头部（列表布局下不再使用，保留兼容旧结构） */
 .ag-acc-head {
   display: flex;
   align-items: flex-start;
@@ -927,7 +1047,7 @@
   color: #fbbf24;
 }
 
-/* 执行状态条目 */
+/* 执行状态条目（列表布局下任务详情改为 title 悬浮提示） */
 .ag-acc-status-row {
   display: flex;
   align-items: center;

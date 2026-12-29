@@ -169,47 +169,34 @@
 
   function buildAccountBoxHtml(acc) {
     const emailText = displayEmail(acc);
+    const statusText = acc.isRunning ? '运行中' : acc.loggedIn === false ? '待登录' : acc.available === false ? '已熔断' : '就绪';
     return `
-      <div class="ag-account-box" id="ag-acc-box-${acc.id}">
-        <div class="ag-acc-head">
-          <div class="ag-acc-name-wrap">
-            <span class="ag-acc-name">${formatAccountName(acc)}</span>
-            <span class="ag-acc-role" data-raw-email="${acc.email || `待登录 (${acc.id})`}">${emailText}</span>
-          </div>
-          <span class="ag-acc-badge">就绪</span>
-        </div>
-        <div class="ag-acc-status-row">
-          <span class="ag-status-indicator"></span>
-          <span class="ag-acc-task-desc">空闲待命中</span>
-        </div>
-        <div class="ag-quota-section">
-          <div class="ag-quota-item">
-            <div class="ag-quota-meta">
-              <span class="ag-quota-label">⚡️ 5h 限额余量</span>
-              <span class="ag-quota-val ag-q5-val">余 100%</span>
-            </div>
-            <div class="ag-quota-track"><div class="ag-quota-fill ag-q5-fill" style="width: 100%;"></div></div>
-            <div class="ag-quota-subinfo ag-q5-sub">计算倒计时中...</div>
-          </div>
-          <div class="ag-quota-item">
-            <div class="ag-quota-meta">
-              <span class="ag-quota-label">📅 周限额余量</span>
-              <span class="ag-quota-val ag-qw-val">余 100%</span>
-            </div>
-            <div class="ag-quota-track"><div class="ag-quota-fill ag-qw-fill" style="width: 100%;"></div></div>
-            <div class="ag-quota-subinfo ag-qw-sub">计算倒计时中...</div>
-          </div>
-          <div class="ag-stat-grid">
-            <div class="ag-stat-cell ag-stat-total-cell" title="总消耗 (含上下文缓存)">
-              <div class="ag-stat-cell-title">总消耗 (含缓存)</div>
-              <div class="ag-stat-cell-val ag-stat-total-val">0</div>
-            </div>
-            <div class="ag-stat-cell ag-stat-today-cell" title="当日消耗 (含上下文缓存)">
-              <div class="ag-stat-cell-title">当日消耗 (含缓存)</div>
-              <div class="ag-stat-cell-val ag-stat-today-val">0</div>
-            </div>
-          </div>
-        </div>
+      <div class="ag-account-box ag-account-row" id="ag-acc-box-${acc.id}">
+        <span class="ag-status-indicator" title="运行状态指示灯"></span>
+        <span class="ag-row-name" title="${acc.name || acc.id}">${formatAccountName(acc)}</span>
+        <span class="ag-row-email" data-raw-email="${acc.email || `待登录 (${acc.id})`}" title="${acc.email || '待登录'}">${emailText}</span>
+        <span class="ag-row-quota ag-row-q5" title="5 小时滚动窗口限额余量与重置倒计时">
+          <span class="ag-rq-label">5h</span>
+          <span class="ag-rq-track"><span class="ag-quota-fill ag-q5-fill" style="width: 100%;"></span></span>
+          <span class="ag-rq-val ag-q5-val">余 100%</span>
+          <span class="ag-rq-sub ag-q5-sub">⏱ --</span>
+        </span>
+        <span class="ag-row-quota ag-row-qw" title="每周汇总限额余量与重置倒计时">
+          <span class="ag-rq-label">周</span>
+          <span class="ag-rq-track"><span class="ag-quota-fill ag-qw-fill" style="width: 100%;"></span></span>
+          <span class="ag-rq-val ag-qw-val">余 100%</span>
+          <span class="ag-rq-sub ag-qw-sub">⏱ --</span>
+        </span>
+        <span class="ag-row-stat ag-stat-total-cell" title="总消耗 (含上下文缓存)">
+          <span class="ag-rq-label">累积</span>
+          <span class="ag-stat-total-val">0</span>
+        </span>
+        <span class="ag-row-stat ag-stat-today-cell" title="当日消耗 (含上下文缓存)">
+          <span class="ag-rq-label">今日</span>
+          <span class="ag-stat-today-val">0</span>
+        </span>
+        <span class="ag-acc-badge">${statusText}</span>
+        <span class="ag-acc-task-desc" title=""></span>
       </div>
     `;
   }
@@ -283,9 +270,9 @@
       const isUnauth = acc.loggedIn === false;
       const isExhausted = !isUnauth && acc.available === false;
 
-      const nameEl = box.querySelector('.ag-acc-name');
+      const nameEl = box.querySelector('.ag-row-name');
       if (nameEl) nameEl.textContent = formatAccountName(acc);
-      const roleEl = box.querySelector('.ag-acc-role');
+      const roleEl = box.querySelector('.ag-row-email');
       if (roleEl && acc.email) {
         roleEl.setAttribute('data-raw-email', acc.email);
         roleEl.textContent = displayEmail(acc);
