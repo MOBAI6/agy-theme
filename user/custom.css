@@ -811,10 +811,19 @@
 /* 列表行布局：一行一个账号 */
 .ag-account-box.ag-account-row {
   display: grid;
-  grid-template-columns: 10px minmax(52px, auto) minmax(96px, 1.2fr) minmax(170px, 1.6fr) minmax(170px, 1.6fr) 72px 72px 52px;
+  grid-template-columns: 10px minmax(46px, auto) minmax(150px, 1.3fr) minmax(150px, 1.2fr) minmax(150px, 1.2fr) minmax(64px, 0.7fr) minmax(64px, 0.7fr) max-content;
   align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
+  column-gap: 12px;
+  padding: 5px 10px;
+  border-radius: 7px;
+}
+
+.ag-account-box.ag-account-row:hover {
+  background: rgba(100, 116, 139, 0.07);
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) .ag-account-box.ag-account-row:hover {
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .ag-account-row .ag-status-indicator {
@@ -866,9 +875,9 @@
 }
 
 .ag-rq-track {
-  flex: 1 1 44px;
-  min-width: 36px;
-  max-width: 96px;
+  flex: 1 1 40px;
+  min-width: 34px;
+  max-width: 84px;
   height: 4px;
   border-radius: 999px;
   background: rgba(100, 116, 139, 0.18);
@@ -891,11 +900,14 @@
 
 .ag-rq-sub {
   flex-shrink: 0;
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 9.5px;
   color: #94a3b8;
   font-variant-numeric: tabular-nums;
-  min-width: 44px;
-  white-space: nowrap;
+  text-align: right;
 }
 
 :is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) .ag-rq-sub {
@@ -905,6 +917,7 @@
 .ag-row-stat {
   display: inline-flex;
   align-items: baseline;
+  justify-content: flex-end;
   gap: 4px;
   white-space: nowrap;
 }

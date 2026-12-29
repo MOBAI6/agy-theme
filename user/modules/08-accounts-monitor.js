@@ -155,7 +155,7 @@
   }
 
   function applyEmailVisibility() {
-    document.querySelectorAll('#ag-accounts-grid .ag-acc-role').forEach((el) => {
+    document.querySelectorAll('#ag-accounts-grid .ag-row-email').forEach((el) => {
       const raw = el.getAttribute('data-raw-email') || el.textContent;
       el.setAttribute('data-raw-email', raw);
       el.textContent = emailsVisible ? raw : maskEmail(raw);
