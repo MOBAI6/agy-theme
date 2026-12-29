@@ -655,7 +655,7 @@
 /* 悬浮多账号控制中心卡片 (实体卡片防穿透 + 高质感多层阴影) */
 #ag-top-accounts-card {
   position: fixed !important;
-  width: 780px;
+  width: min(1080px, calc(100vw - 48px));
   padding: 13px 15px;
   border-radius: 11px;
   border: 1px solid rgba(0, 0, 0, 0.1);
@@ -808,10 +808,10 @@
   transition: all 0.15s ease;
 }
 
-/* 列表行布局：一行一个账号 (状态灯|名称|邮箱|累积|今日|5h|周|徽章) */
+/* 列表行布局：一行一个账号 (状态灯|名称|邮箱|累积|今日|5h额度|周额度|徽章) */
 .ag-account-box.ag-account-row {
   display: grid;
-  grid-template-columns: 10px minmax(46px, auto) minmax(148px, 1.25fr) minmax(78px, 0.72fr) minmax(78px, 0.72fr) minmax(148px, 1.15fr) minmax(148px, 1.15fr) max-content;
+  grid-template-columns: 10px minmax(44px, auto) minmax(138px, 1.2fr) minmax(72px, 0.6fr) minmax(72px, 0.6fr) minmax(190px, 1.5fr) minmax(190px, 1.5fr) max-content;
   align-items: center;
   column-gap: 12px;
   padding: 5px 10px;
@@ -875,9 +875,9 @@
 }
 
 .ag-rq-track {
-  flex: 1 1 40px;
-  min-width: 34px;
-  max-width: 84px;
+  flex: 1 1 56px;
+  min-width: 44px;
+  max-width: 130px;
   height: 4px;
   border-radius: 999px;
   background: rgba(100, 116, 139, 0.18);
