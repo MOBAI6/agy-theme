@@ -31,8 +31,14 @@
     const rect = pill.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) return;
     const top = Math.round(rect.bottom + 4);
+    // 固定宽度卡片：优先与胶囊右对齐，右溢出时回退为屏宽内边距，绝不压缩卡宽
     let right = Math.round(window.innerWidth - rect.right);
-    if (right < 10) right = 10;
+    const margin = 12;
+    const cardW = card.offsetWidth || 0;
+    if (right < margin) right = margin;
+    if (cardW > 0 && window.innerWidth - right - cardW < margin) {
+      right = Math.max(margin, window.innerWidth - cardW - margin);
+    }
     card.style.top = `${top}px`;
     card.style.right = `${right}px`;
   }

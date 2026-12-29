@@ -655,7 +655,10 @@
 /* 悬浮多账号控制中心卡片 (实体卡片防穿透 + 高质感多层阴影) */
 #ag-top-accounts-card {
   position: fixed !important;
-  width: min(1080px, calc(100vw - 48px));
+  width: 1240px;
+  min-width: 1240px;
+  max-width: 1240px;
+  box-sizing: border-box;
   padding: 13px 15px;
   border-radius: 11px;
   border: 1px solid rgba(0, 0, 0, 0.1);
@@ -811,7 +814,7 @@
 /* 列表行布局：一行一个账号 (状态灯|名称|邮箱|累积|今日|5h额度|周额度|徽章) */
 .ag-account-box.ag-account-row {
   display: grid;
-  grid-template-columns: 10px minmax(44px, auto) minmax(138px, 1.2fr) minmax(72px, 0.6fr) minmax(72px, 0.6fr) 200px 200px max-content;
+  grid-template-columns: 10px minmax(44px, auto) minmax(138px, 1.2fr) minmax(72px, 0.6fr) minmax(72px, 0.6fr) 286px 286px max-content;
   align-items: center;
   column-gap: 12px;
   padding: 5px 10px;
@@ -910,15 +913,17 @@
 }
 
 .ag-rq-sub {
-  flex-shrink: 0;
-  max-width: 92px;
+  flex: 0 0 auto;
+  width: 110px;
+  min-width: 110px;
+  max-width: 110px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   white-space: nowrap;
   font-size: 9.5px;
   color: #94a3b8;
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: left;
 }
 
 :is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) .ag-rq-sub {
