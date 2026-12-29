@@ -175,6 +175,14 @@
         <span class="ag-status-indicator" title="运行状态指示灯"></span>
         <span class="ag-row-name" title="${acc.name || acc.id}">${formatAccountName(acc)}</span>
         <span class="ag-row-email" data-raw-email="${acc.email || `待登录 (${acc.id})`}" title="${acc.email || '待登录'}">${emailText}</span>
+        <span class="ag-row-stat ag-stat-total-cell" title="总消耗 (含上下文缓存)">
+          <span class="ag-rq-label">累积</span>
+          <span class="ag-stat-total-val">0</span>
+        </span>
+        <span class="ag-row-stat ag-stat-today-cell" title="当日消耗 (含上下文缓存)">
+          <span class="ag-rq-label">今日</span>
+          <span class="ag-stat-today-val">0</span>
+        </span>
         <span class="ag-row-quota ag-row-q5" title="5 小时滚动窗口限额余量与重置倒计时">
           <span class="ag-rq-label">5h</span>
           <span class="ag-rq-track"><span class="ag-quota-fill ag-q5-fill" style="width: 100%;"></span></span>
@@ -186,14 +194,6 @@
           <span class="ag-rq-track"><span class="ag-quota-fill ag-qw-fill" style="width: 100%;"></span></span>
           <span class="ag-rq-val ag-qw-val">余 100%</span>
           <span class="ag-rq-sub ag-qw-sub">⏱ --</span>
-        </span>
-        <span class="ag-row-stat ag-stat-total-cell" title="总消耗 (含上下文缓存)">
-          <span class="ag-rq-label">累积</span>
-          <span class="ag-stat-total-val">0</span>
-        </span>
-        <span class="ag-row-stat ag-stat-today-cell" title="当日消耗 (含上下文缓存)">
-          <span class="ag-rq-label">今日</span>
-          <span class="ag-stat-today-val">0</span>
         </span>
         <span class="ag-acc-badge">${statusText}</span>
         <span class="ag-acc-task-desc" title=""></span>

@@ -808,10 +808,10 @@
   transition: all 0.15s ease;
 }
 
-/* 列表行布局：一行一个账号 */
+/* 列表行布局：一行一个账号 (状态灯|名称|邮箱|累积|今日|5h|周|徽章) */
 .ag-account-box.ag-account-row {
   display: grid;
-  grid-template-columns: 10px minmax(46px, auto) minmax(150px, 1.3fr) minmax(150px, 1.2fr) minmax(150px, 1.2fr) minmax(64px, 0.7fr) minmax(64px, 0.7fr) max-content;
+  grid-template-columns: 10px minmax(46px, auto) minmax(148px, 1.25fr) minmax(78px, 0.72fr) minmax(78px, 0.72fr) minmax(148px, 1.15fr) minmax(148px, 1.15fr) max-content;
   align-items: center;
   column-gap: 12px;
   padding: 5px 10px;
@@ -917,9 +917,17 @@
 .ag-row-stat {
   display: inline-flex;
   align-items: baseline;
-  justify-content: flex-end;
   gap: 4px;
   white-space: nowrap;
+}
+
+.ag-row-stat .ag-rq-label {
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) .ag-row-stat .ag-rq-label {
+  color: #7d8590;
 }
 
 .ag-row-stat .ag-stat-total-val,
