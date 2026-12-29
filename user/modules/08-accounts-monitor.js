@@ -210,52 +210,8 @@
             </div>
           </div>
         </div>
-        <div class="ag-model-selector-wrap">
-          <div class="ag-model-label-row">
-            <span class="ag-model-label">默认模型</span>
-            <span class="ag-model-saved-hint">✓ 即时生效</span>
-          </div>
-          <select class="ag-model-select" data-account="${acc.id}"></select>
-        </div>
       </div>
     `;
-  }
-
-  function bindModelSelectHandlers(container) {
-    container.querySelectorAll('.ag-model-select').forEach(select => {
-      if (select.dataset.agBound === '1') return;
-      select.dataset.agBound = '1';
-      select.addEventListener('change', async (e) => {
-        e.stopPropagation();
-        const accountId = select.getAttribute('data-account');
-        const newModel = select.value;
-        const box = select.closest('.ag-account-box');
-        const hint = box ? box.querySelector('.ag-model-saved-hint') : null;
-
-        try {
-          const res = await fetch('http://127.0.0.1:39200/api/set-model', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ account: accountId, model: newModel })
-          });
-          if (res.ok) {
-            if (hint) {
-              hint.textContent = '✓ 即时生效';
-              hint.classList.add('ag-show');
-              setTimeout(() => hint.classList.remove('ag-show'), 1600);
-            }
-          } else {
-            throw new Error('Save failed');
-          }
-        } catch (err) {
-          if (hint) {
-            hint.textContent = '✗ 保存失败';
-            hint.classList.add('ag-show');
-            setTimeout(() => hint.classList.remove('ag-show'), 1600);
-          }
-        }
-      });
-    });
   }
 
   function syncDynamicAccountLayout(accounts) {
@@ -271,7 +227,6 @@
       .map(a => `<span class="ag-pill-dot" id="ag-dot-${a.id}" title="${formatAccountName(a)}"></span>`)
       .join('');
     gridEl.innerHTML = accounts.map(a => buildAccountBoxHtml(a)).join('');
-    bindModelSelectHandlers(gridEl);
   }
 
   function renderAccountsData(data) {
@@ -435,25 +390,6 @@
           const net = acc.quota?.today?.netTokensText || '0';
           const cache = acc.quota?.today?.cacheTokensText || '0';
           statTodayCell.title = `当日消耗 (含缓存): ${todayText}\n· 纯输入输出: ${net}\n· 上下文缓存: ${cache}`;
-        }
-      }
-
-      // 模型下拉框：严格只保留 Google 官方模型
-      const select = box.querySelector('.ag-model-select');
-      if (select && models.length > 0) {
-        const curKeys = Array.from(select.options).map(o => o.value).join('|');
-        const targetKeys = models.map(m => m.id).join('|');
-        if (curKeys !== targetKeys) {
-          select.innerHTML = '';
-          models.forEach(m => {
-            const opt = document.createElement('option');
-            opt.value = m.id;
-            opt.textContent = m.label;
-            select.appendChild(opt);
-          });
-        }
-        if (acc.model && select.value !== acc.model) {
-          select.value = acc.model;
         }
       }
     });
