@@ -106,17 +106,24 @@
     if (diffMs <= 0) return '即将重置';
 
     const diffMin = Math.floor(diffMs / 60000);
-    if (diffMin < 60) return `${diffMin}分钟后重置`;
+    if (diffMin < 60) return `${diffMin}分`;
 
     const hours = Math.floor(diffMin / 60);
     const remainMin = diffMin % 60;
     if (hours < 24) {
-      return remainMin > 0 ? `${hours}小时${remainMin}分后重置` : `${hours}小时后重置`;
+      return remainMin > 0 ? `${hours}时${remainMin}分` : `${hours}时`;
     }
 
     const days = Math.floor(hours / 24);
     const remainHours = hours % 24;
-    return remainHours > 0 ? `${days}天${remainHours}小时后重置` : `${days}天后重置`;
+    return remainHours > 0 ? `${days}天${remainHours}时` : `${days}天`;
+  }
+
+  function formatCountdownLong(rawDateStr) {
+    if (!rawDateStr) return '滚动窗口畅通';
+    const compact = formatCountdown(rawDateStr);
+    if (compact === '滚动窗口畅通' || compact === '即将重置') return compact;
+    return `${compact}后重置`;
   }
 
   async function fetchAccountStatus(force = false) {
@@ -335,7 +342,9 @@
         q5Fill.className = `ag-quota-fill ag-q5-fill ${q5Rem <= 15 ? 'ag-fill-danger' : q5Rem <= 35 ? 'ag-fill-warning' : ''}`.trim();
       }
       if (q5Sub) {
-        q5Sub.textContent = `⏱ ${formatCountdown(q5.resetRaw || q5.resetTime)}`;
+        const long = formatCountdownLong(q5.resetRaw || q5.resetTime);
+        q5Sub.textContent = formatCountdown(q5.resetRaw || q5.resetTime);
+        q5Sub.title = `5h 限额重置：${long}`;
       }
 
       // 周汇总权威限额 (纯粹重置倒计时)
@@ -352,7 +361,9 @@
         qWFill.className = `ag-quota-fill ag-qw-fill ${qWRem <= 15 ? 'ag-fill-danger' : qWRem <= 35 ? 'ag-fill-warning' : ''}`.trim();
       }
       if (qWSub) {
-        qWSub.textContent = `⏱ ${formatCountdown(qW.resetRaw || qW.resetTime)}`;
+        const long = formatCountdownLong(qW.resetRaw || qW.resetTime);
+        qWSub.textContent = formatCountdown(qW.resetRaw || qW.resetTime);
+        qWSub.title = `周限额重置：${long}`;
       }
 
       // 账号总消耗与当日消耗数据小格 (包含缓存读取)

@@ -869,7 +869,8 @@
 }
 
 .ag-row-quota .ag-rq-sub {
-  min-width: 96px;
+  min-width: 64px;
+  text-align: left;
 }
 
 .ag-rq-label {
@@ -955,6 +956,8 @@
 
 .ag-account-row .ag-acc-badge {
   justify-self: end;
+  min-width: 48px;
+  text-align: center;
 }
 
 .ag-account-row .ag-acc-task-desc {
